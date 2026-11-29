@@ -107,7 +107,7 @@ function aiShop(T){
     if(!shopAddTrade(T.id,'money','bullets',amt))return;
   }
   const pop=popOf(T.id)+pendingRecruits(T);
-  if(T.ai&&T.ai.wantMetal&&pop>=10&&T.res.money<520)return;
+  if(T.ai&&(T.ai.wantMetal||T.ai.mpHold>G.time)&&pop>=10&&T.res.money<520)return;
   if(T.res.money>=SHOP.packCost+80&&pop+SHOP.packN<=SHOP.popCap){shopAddRecruit(T.id,SHOP.packN);return;}
   if(T.res.money>=SHOP.recruitCost+60&&pop<SHOP.popCap){shopAddRecruit(T.id,1);return;}
   if(T.res.bullets<80&&T.res.money>260)shopAddTrade(T.id,'money','bullets',120);

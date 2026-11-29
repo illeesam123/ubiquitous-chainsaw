@@ -147,7 +147,7 @@ stepVehicles=function(dt){
     }
     // 목적지에 도착하면 하차
     if(v.type==='heli'){if(v._arrived){v._arrived=false;unloadVehicle(v);}}
-    else if(v._mv0&&v.state!=='move')unloadVehicle(v);
+    else if(v._mv0&&v.state!=='move'&&!v.keepPax)unloadVehicle(v);
   }
 };
 // ---- 그리기 ----

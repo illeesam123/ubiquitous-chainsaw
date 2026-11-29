@@ -1,9 +1,14 @@
 // ================= 밸런스 보정 =================
-// 폭발 드론: 속도 +50%(3.6→5.4), 일반 피격은 높은 확률(70%)로 무시. 한 방에 체력 이상을 주는 큰 피해(대전차포·폭발)는 그대로 통한다.
-const DRONE_DODGE=.7;
+// 공중 판정 유닛(드론, 떠 있는 헬기): 지상(병사·구조물·포탄·지뢰 등)에서 오는 모든 피해를 70% 확률로 무시한다.
+// 피해량과 무관(체력 이상 대형 피해 포함). 공중 유닛끼리(드론 자폭 등)·착륙한 헬기에는 적용하지 않는다.
+const AIR_DODGE=.7,DRONE_DODGE=AIR_DODGE;
+function airDodges(v,shooter){
+  if(!v||v.dead||!VEH[v.type]||!VEH[v.type].air)return false;
+  if(v.type!=='drone'&&!(v.alt>.02))return false;
+  if(shooter&&VEH[shooter.type]&&VEH[shooter.type].air)return false;
+  return true;
+}
 {const _dvB=damageVehicle;damageVehicle=function(v,dmg,shooter){
-  if(v&&!v.dead&&v.type==='drone'&&dmg<VEH.drone.hp&&Math.random()<DRONE_DODGE){
-    v.flash=0;fxPush({k:'spark',x:v.x,y:v.y,t:0,d:.12});return;
-  }
+  if(airDodges(v,shooter)&&Math.random()<AIR_DODGE){fxPush({k:'spark',x:v.x,y:v.y,t:0,d:.12});return;}
   return _dvB(v,dmg,shooter);
 };}

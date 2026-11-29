@@ -80,5 +80,6 @@
   "src/79_swarm-econ.js",
   "src/80_mines.js",
   "src/81_vehicles2.js",
-  "src/82_ai-structs.js"
+  "src/82_ai-structs.js",
+  "src/83_ai-hunt.js"
 ]

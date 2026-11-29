@@ -212,6 +212,8 @@ function aiCoreTick(T,dt){
       if(tanks.length)orderVehicles(tanks.filter(v=>Math.hypot(v.x-sx,v.y-sy)>5),Math.round(sx),Math.round(sy));
       A.hold=(A.hold||0)+1;
       if(A.hold>8&&mineLocal>local.n*1.15){const wp=wpAt(Math.min(1,(A.f||0)+.06));orderMove(sq,wp[0],wp[1]);A.hold=0;}
+    }else if(A.f>=.85&&typeof aiHunt==='function'&&aiHunt(T,A,sq,tf,sx,sy)){
+      // 적 기지에 도달: 남은 적 추격·사살 → 적이 없으면 적 구조물 철거 (src/83_ai-hunt.js)
     }else if(tight>=.65||(A.hold||0)>6){
       A.mode='advance';A.hold=0;
       A.f=Math.min(1,(A.f||0)+(10/L));

@@ -280,13 +280,15 @@ if(typeof aiPart==='function'&&typeof AILOAD==='object'){
 // SVG workshop icon for the dynamic build drawer
 const _facilityIconWS=facilityIcon;
 facilityIcon=function(type){
-  if(type==='workshop')return '<path d="M15 43V22l17-11 12 7 13-8 16 10v23z" fill="#74684f" stroke="#d5c493" stroke-width="2"/><path d="M20 24l12-8 12 8 13-8 11 8v19H20z" fill="#635a45"/><rect x="43" y="27" width="15" height="16" fill="#292a22"/><path d="M12 45h74M25 8v12M73 8v12" stroke="#d9ad4e" stroke-width="3"/><circle cx="31" cy="36" r="4" fill="#bd7445"/><circle cx="69" cy="36" r="4" fill="#bd7445"/>';
+  const img=(f,x,w)=>`<svg viewBox="0 0 96 50" role="img" aria-label="${OB[type].n}"><rect x="1" y="1" width="94" height="48" rx="3" fill="#171a12"/><image href="assets/sprites/${f}" x="${x}" y="1" width="${w}" height="48" preserveAspectRatio="xMidYMid meet"/></svg>`;
+  if(type==='workshop')return img('workshop_0.svg',19,58);   // 건설 서랍 미리보기: 실제 게임에서 쓰는 공방 SVG
+  if(type==='drone')return img('drone.svg',17,62);
   return _facilityIconWS(type);
 };
 
 // 기존 OB 툴팁 등록을 보존하고 공방 설명만 확장한다.
 const _tipObWS=TIPREG.ob;
-tipReg('ob',(id,...args)=>id==='workshop'?{t:'공방',stats:[['크기','2×2'],['주둔','불가'],['건설','병사 1명 · 250 금속'],['강화','공예소 → 군수공장']],d:'총기·방어구·투척물을 금속과 목재로 제작합니다.'}:_tipObWS(id,...args));
+tipReg('ob',(id,...args)=>id==='workshop'?{t:'공방',stats:[['크기','2×2'],['주둔','불가'],['건설','병사 1명 · 150 금속'],['강화','공예소 → 군수공장']],d:'총기·방어구·투척물을 금속과 목재로 제작합니다.'}:_tipObWS(id,...args));
 
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&wsPanelId!==null)wsClose();});
 

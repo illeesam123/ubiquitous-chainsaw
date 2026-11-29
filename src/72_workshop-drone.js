@@ -281,8 +281,10 @@ if(typeof aiPart==='function'&&typeof AILOAD==='object'){
 const _facilityIconWS=facilityIcon;
 facilityIcon=function(type){
   const img=(f,x,w)=>`<svg viewBox="0 0 96 50" role="img" aria-label="${OB[type].n}"><rect x="1" y="1" width="94" height="48" rx="3" fill="#171a12"/><image href="assets/sprites/${f}" x="${x}" y="1" width="${w}" height="48" preserveAspectRatio="xMidYMid meet"/></svg>`;
-  if(type==='workshop')return img('workshop_0.svg',19,58);   // 건설 서랍 미리보기: 실제 게임에서 쓰는 공방 SVG
-  if(type==='drone')return img('drone.svg',17,62);
+  const side=sh=>`<svg viewBox="0 0 96 50" role="img" aria-label="${OB[type].n}"><rect x="1" y="1" width="94" height="48" rx="3" fill="#171a12"/>${sh}</svg>`;
+  // 다른 건축물 아이콘처럼 측면형으로 단순화한 그림
+  if(type==='workshop')return side('<path d="M60 20V7h8v16" fill="#5e6350" stroke="#c4b68b" stroke-width="2"/><path d="M10 43V25l14-12 14 12 14-12 14 12 6-5v23z" fill="#74684f" stroke="#d5c493" stroke-width="3" stroke-linejoin="round"/><rect x="40" y="29" width="16" height="14" fill="#292a22"/><path d="M40 29h16" stroke="#d9ad4e" stroke-width="2"/><rect x="16" y="30" width="10" height="7" fill="#e7dfcf"/><path d="M21 30v7M16 33.5h10" stroke="#5e6350" stroke-width="1.5"/><g transform="translate(76 34)" fill="#bd7445" stroke="#7a4a2a" stroke-width="1.5"><circle r="5"/><circle r="1.8" fill="#171a12" stroke="none"/><path d="M0-7v3M0 4v3M-7 0h3M4 0h3M-5-5l2 2M3 3l2 2M5-5l-2 2M-3 3l-2 2" stroke="#bd7445" stroke-width="2"/></g><path d="M6 44h84" stroke="#d9ad4e" stroke-width="2"/>');
+  if(type==='drone')return side('<path d="M38 28h20l6 6H32z" fill="#aab09b" stroke="#6c7366" stroke-width="2" stroke-linejoin="round"/><path d="M44 28v-6h8v6" fill="#7e8574" stroke="#6c7366" stroke-width="2"/><path d="M14 18h26M56 18h26" stroke="#cfd3c0" stroke-width="3" stroke-linecap="round"/><path d="M27 18v4M69 18v4M32 34l-8 4M64 34l8 4" stroke="#6c7366" stroke-width="2"/><circle cx="48" cy="34" r="2.5" fill="#d9483b"/>');
   return _facilityIconWS(type);
 };
 

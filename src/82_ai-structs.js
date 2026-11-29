@@ -50,7 +50,7 @@ function aiStaffStructs(T){
   // 주둔 구조물은 (1) 빈 자리가 남아 있지 않고 (2) 총 자리 수가 병력의 일정 비율 미만일 때만 새로 짓는다
   const cap=Math.max(4,Math.round(pop*(AISTR.garFrac[T.ai&&T.ai.persona]||.45)*1.25));
   const allowGun=emptySeats<=1&&S.seats<cap&&free.length>=2;
-  const f=types.filter(t=>AISTR.gunTypes(t)?allowGun:true);
+  const f=types.filter(t=>AISTR.gunTypes(t)?allowGun:(typeof vehUnlocked!=='function'||vehUnlocked(T.id,t)));
   if(!f.length)return;
   return _abn(T,free,take,focus,f);
 };}

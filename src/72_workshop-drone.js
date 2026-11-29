@@ -2,7 +2,7 @@
 const WS={
   names:['공방','공예소','군수공장'],
   batches:[6,10,14],
-  upgrade:[null,{metal:100,wood:60},{metal:160,wood:120}],
+  upgrade:[null,{metal:70,wood:40},{metal:110,wood:80}],
   recipes:{
     weapon:{
       sling:{wood:3},pistol:{metal:4},assault:{metal:9,wood:2},sniper:{metal:14,wood:3},lmg:{metal:18,wood:4},at:{metal:15,wood:4}
@@ -290,7 +290,7 @@ facilityIcon=function(type){
 
 // 기존 OB 툴팁 등록을 보존하고 공방 설명만 확장한다.
 const _tipObWS=TIPREG.ob;
-tipReg('ob',(id,...args)=>id==='workshop'?{t:'공방',stats:[['크기','2×2'],['주둔','불가'],['건설','병사 1명 · 150 금속'],['강화','공예소 → 군수공장']],d:'총기·방어구·투척물을 금속과 목재로 제작합니다.'}:_tipObWS(id,...args));
+tipReg('ob',(id,...args)=>id==='workshop'?{t:'공방',stats:[['크기','2×2'],['주둔','불가'],['건설','병사 1명 · 100 금속'],['해금','공방: 오토바이·트럭 / 공예소: 기관차량·전차 / 군수공장: 헬기·드론'],['강화','공예소 → 군수공장']],d:'총기·방어구·투척물을 금속과 목재로 제작합니다.'}:_tipObWS(id,...args));
 
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&wsPanelId!==null)wsClose();});
 

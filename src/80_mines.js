@@ -89,12 +89,14 @@ function mineDetonate(o){
     hurt(u,(at?55:90)*(1-.45*d/r),null);
   }
   for(const v of [...G.vehicles]){
-    if(v.dead||isAllyT(v.team,team)||(VEH[v.type].air&&v.alt>.02)||v.type==='drone')continue;
+    if(v.dead||isAllyT(v.team,team)||mineAirSkip(v)||v.type==='drone')continue;
     const d=Math.hypot(v.x-x,v.y-y);if(d<=r+.4)damageVehicle(v,(at?520:140)*(1-.35*d/(r+.4)),null);
   }
   craterAt(ox+.5,oy+.5);
   fxPush({k:'boom',x,y,t:0,d:.7});fxPush({k:'smoke',x,y,t:0,d:1});sfx('boom',x,y);clearBush(x,y,r);
 }
+// 드론, 떠 있거나 이륙 중인 헬기는 지뢰의 영향을 받지 않는다(착륙한 헬기만 해당)
+function mineAirSkip(v){return v.type==='drone'||(VEH[v.type].air&&(v.alt>.02||v.state==='takeoff'));}
 function mineTouch(o,kind){
   const x0=o.x-.1,x1=o.x+o.size+.1,y0=o.y-.1,y1=o.y+o.size+.1,team=o.team;
   if(kind!=='at'){
@@ -105,7 +107,7 @@ function mineTouch(o,kind){
   }
   for(const v of G.vehicles){
     if(v.dead||v.type==='drone'||isAllyT(v.team,team))continue;
-    if(VEH[v.type].air&&v.alt>.02)continue;
+    if(mineAirSkip(v))continue;
     if(v.x>=x0&&v.x<=x1&&v.y>=y0&&v.y<=y1)return true;
   }
   return false;
@@ -119,7 +121,7 @@ function stepMines(dt){
         o.pt=.5;o.pulse=.5;
         const x=o.x+o.size/2,y=o.y+o.size/2;
         for(const u of G.units){if(u.dead||u.state==='crew'||u.lay||isAllyT(u.team,o.team)||inRoof(u))continue;if(Math.hypot(u.x-x,u.y-y)<=3.4)hurt(u,4,null);}
-        for(const v of G.vehicles){if(v.dead||v.type==='drone'||isAllyT(v.team,o.team)||(VEH[v.type].air&&v.alt>.02))continue;if(Math.hypot(v.x-x,v.y-y)<=3.4)damageVehicle(v,5,null);}
+        for(const v of G.vehicles){if(v.dead||v.type==='drone'||isAllyT(v.team,o.team)||mineAirSkip(v))continue;if(Math.hypot(v.x-x,v.y-y)<=3.4)damageVehicle(v,5,null);}
       }
     }
     if(G.obSet.has(o)&&mineTouch(o,d.mine))mineDetonate(o);

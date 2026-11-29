@@ -83,5 +83,6 @@
   "src/82_ai-structs.js",
   "src/83_ai-hunt.js",
   "src/84_veh-unlock.js",
-  "src/85_ai-motorpool.js"
+  "src/85_ai-motorpool.js",
+  "src/86_balance.js"
 ]

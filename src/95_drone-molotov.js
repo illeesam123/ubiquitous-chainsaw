@@ -53,14 +53,7 @@ document.addEventListener('click',e=>{
   const o=wsPanelObj();if(!o||wsTier(o)<2)return;
   if(droneBuyFire(G.teams[o.team]))wsPanelRender(o);
 });
-// 화염병을 단 드론: 몸 아래 작은 병과 불꽃(식별용)
-{const _dv=drawVehicle;drawVehicle=function(v){
-  _dv(v);
-  if(v.type!=='drone'||v.dead||!droneArmed(v))return;
-  const z=cam.z,[sx,sy]=toS(v.x,v.y),bob=Math.sin((v.anim||0)*7)*2*z,fl=.8+.2*Math.sin((v.anim||0)*14);
-  cx.fillStyle='#8a5a2a';cx.fillRect(sx-2*z,sy-9*z+bob,4*z,6*z);cx.fillStyle='#d94a2a';cx.fillRect(sx-1.2*z,sy-12*z+bob,2.4*z,3*z);
-  cx.fillStyle='rgba(255,170,60,'+(.85*fl)+')';cx.beginPath();cx.ellipse(sx,sy-14*z+bob,1.8*z,2.6*z*fl,0,0,6.3);cx.fill();
-};}
+// (화염병 드론 표식은 97_camp-fx.js 에서 SVG 로 그린다)
 // AI: 군수공장이 있고 드론을 굴리면 화염병을 탑재한다
 {const _su=stAiUpgrade;stAiUpgrade=function(T){
   _su(T);

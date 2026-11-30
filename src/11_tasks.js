@@ -163,7 +163,7 @@ function finishTask(t){
       if(enemy){const c0=OB[o.type].cost||{};const m=Math.round((c0.money||0)*.6)+rint(Math.random,8,20);T.res.money+=m;const got=[`+${m}달러`];
         for(const k of ['wood','metal','bullets']){if(c0[k]){const v=Math.max(1,Math.round(c0[k]*.5));T.res[k]+=v;got.push(`+${v}${RN[k]}`);}}
         if(t.team===0){G.lastGain='적 시설 해체 '+got.join(' ');G.gainShow=4;}}
-      else if(g==='crate'){const m=rint(Math.random,20,60),b=rint(Math.random,20,60);T.res.money+=m;T.res.bullets+=b;if(t.team===0)G.lastGain=`+${m}달러 +${b}총알`;}
+      else if(g==='crate'){const m=rint(Math.random,70,210),b=rint(Math.random,70,210);T.res.money+=m;T.res.bullets+=b;if(t.team===0)G.lastGain=`+${m}달러 +${b}총알`;}
       else{const got=[];for(const k in g){const v=Math.max(1,Math.round(rint(Math.random,g[k][0],g[k][1])*(OB[o.type].building?.45:1)));T.res[k]+=v;got.push(`+${v}${RN[k]}`);}if(t.team===0)G.lastGain=got.join(' ')+(OB[o.type].building?' (일부 회수 · 잔해 남음)':'');}
       removeOb(o);if(OB[o.type].building)spawnRubble(o);fxPush({k:'dust',x:t.x+.5,y:t.y+.5,t:0,d:.6});
       if(t.team===0&&G.lastGain){G.gainShow=2;}

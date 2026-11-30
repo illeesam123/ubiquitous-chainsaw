@@ -114,7 +114,7 @@ function mineTouch(o,kind){
 }
 function stepMines(dt){
   for(const o of [...G.obSet]){
-    const d=OB[o.type];if(!d||!d.mine||o.natural)continue;
+    const d=OB[o.type];if(!d||!d.mine)continue;
     if(d.mine==='pulse'){
       o.pt=(o.pt||0)-dt;o.pulse=Math.max(0,(o.pulse||0)-dt);
       if(o.pt<=0){

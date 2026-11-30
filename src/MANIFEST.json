@@ -94,5 +94,6 @@
   "src/93_idle-tinker.js",
   "src/94_weapon-gl.js",
   "src/95_drone-molotov.js",
-  "src/96_camps.js"
+  "src/96_camps.js",
+  "src/97_camp-fx.js"
 ]

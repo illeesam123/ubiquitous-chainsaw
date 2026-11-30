@@ -28,7 +28,7 @@ function drawMortarOb(o,occ,L){
   // 앞쪽 낮은 자루 두 개 + 팀 표식
   sandbagRow(o,[[cxw-.46,cyw+.38],[cxw-.2,cyw+.38]],0,1,false);sandbagRow(o,[[cxw+.2,cyw+.38],[cxw+.46,cyw+.38]],0,1,false);
   const pole=pt(cxw-.46,cyw-.36,10);wline(pole,pt(cxw-.46,cyw-.36,32),'#d8d8cc',1.4);
-  poly([pt(cxw-.46,cyw-.36,32),pt(cxw-.46,cyw-.36,28),pt(cxw-.34,cyw-.36,30)],TEAM_COL[o.team<0?0:o.team]);
+  poly([pt(cxw-.46,cyw-.36,32),pt(cxw-.46,cyw-.36,28),pt(cxw-.34,cyw-.36,30)],(o.natural?'#5a5a52':TEAM_COL[o.team<0?0:o.team]));
   if(occ[0])peek(pt(cxw-.3,cyw+.2,9),occ[0],.85,true);
   if(occ[1])peek(pt(cxw+.3,cyw+.22,9),occ[1],.85,true);
 }

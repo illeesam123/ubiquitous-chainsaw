@@ -3,14 +3,15 @@
 // 대형 잔해(추락한 헬리콥터·파손된 전투기 파편, 주변 금속 파편·구덩이). 자경단 거점(감시탑·벙커·기관총좌 등) 철거에도 보상을 준다.
 const CAMP={perMap:16000,minGap:16};
 OB.tent={n:'버려진 천막',size:2,hp:140,absorb:.4,block:true,demo:4,gain:{wood:[8,14]},desc:'누군가 버리고 간 낡은 천막. 해체하면 목재를 얻습니다.'};
+OB.miltent={n:'자경단 텐트',size:2,hp:260,absorb:.5,block:true,demo:8,gain:{wood:[10,16],money:[25,60],bullets:[10,25]},desc:'자경단이 쓰는 검고 붉은 텐트. 온전한 상태로 남아 있습니다.'};
 OB.campfire={n:'꺼진 모닥불',size:1,hp:30,absorb:0,block:false,demo:1.5,gain:{wood:[2,4]},desc:'식어 버린 모닥불 자리.'};
 OB.milflag={n:'자경단 깃대',size:1,hp:90,absorb:.1,block:false,demo:3,gain:{money:[30,60],bullets:[15,35]},desc:'자경단이 영역 표시로 꽂아 둔 검은 깃발. 뽑아내면 약탈품을 얻습니다.'};
 OB.scrap={n:'금속 파편',size:1,hp:80,absorb:.25,block:false,demo:3,gain:{metal:[10,18]},desc:'추락한 기체에서 떨어져 나온 금속 파편.'};
 OB.wreckheli={n:'추락한 헬리콥터',size:3,hp:450,absorb:.6,block:true,demo:14,gain:{metal:[26,44]},desc:'불에 그을린 채 추락한 헬리콥터 잔해. 엄폐물이 되며 분해하면 금속이 나옵니다.'};
 OB.wreckjet={n:'파손된 전투기',size:3,hp:520,absorb:.6,block:true,demo:16,gain:{metal:[30,50]},desc:'동체가 꺾인 전투기 파편. 엄폐물이 되며 분해하면 금속이 나옵니다.'};
-const CAMPT=['tent','campfire','milflag','scrap','wreckheli','wreckjet'];
+const CAMPT=['tent','miltent','campfire','milflag','scrap','wreckheli','wreckjet'];
 for(const k of CAMPT)OBDESC[k]=OB[k].desc;
-LODH.tent=14;LODH.campfire=3;LODH.milflag=34;LODH.scrap=4;LODH.wreckheli=14;LODH.wreckjet=10;
+LODH.tent=14;LODH.miltent=37;LODC.miltent=['#2b2b2e','#1b1b1e','#101012'];LODH.campfire=3;LODH.milflag=34;LODH.scrap=4;LODH.wreckheli=14;LODH.wreckjet=10;
 LODC.tent=['#b3a578','#8e8159','#6a5f40'];LODC.campfire=['#4a4540','#363230','#262321'];LODC.milflag=['#2a2a2a','#1c1c1c','#121212'];LODC.scrap=['#9aa0a6','#757b81','#565b61'];
 LODC.wreckheli=['#5d6b4a','#4a563a','#3b462e'];LODC.wreckjet=['#8a9096','#6f757c','#575c63'];
 for(const k of CAMPT){SPR_TYPES.add(k);SPR_UNIFORM.add(k);}
@@ -19,14 +20,16 @@ for(const k of CAMPT){SPR_TYPES.add(k);SPR_UNIFORM.add(k);}
   if(!CAMPT.includes(o.type))return _dof(o);
   const z=cam.z,fl=o.fl>0,L=c=>fl?'#fff':c,s=o.size,cxw=o.x+s/2,cyw=o.y+s/2,[sx,sy]=toS(cxw,cyw),t=o.type;
   const ell=(x,y,rx,ry,fill,line)=>{cx.fillStyle=fill;cx.beginPath();cx.ellipse(x,y,rx*z,ry*z,0,0,6.3);cx.fill();if(line){cx.strokeStyle=line;cx.lineWidth=Math.max(1,z);cx.stroke();}};
-  if(t==='tent'){
+  if(t==='tent'||t==='miltent'){
+    const mt=t==='miltent',P=mt?['#2e2e32','#1d1d20','#121214','#8a2a24','#16161a']:['#8e8159','#6a5f40','#b3a578','#8a6f4a','#2a251a'];
     shadowAt(cxw+.1,cyw+.1,24,10);
-    const R0=pt(cxw-.85,cyw,18),R1=pt(cxw+.85,cyw,18),E00=pt(cxw-.85,cyw-.9,0),E10=pt(cxw+.85,cyw-.9,0),E01=pt(cxw-.85,cyw+.9,0),E11=pt(cxw+.85,cyw+.9,0);
-    poly([E00,E10,R1,R0],L('#8e8159'),'#4a4129');
-    poly([E10,E11,R1],L('#6a5f40'),'#3a3322');
-    poly([E01,E11,R1,R0],L('#b3a578'),'#4a4129');
-    poly([pt(cxw+.85,cyw-.2,0),pt(cxw+.85,cyw+.25,0),pt(cxw+.85,cyw+.1,10),pt(cxw+.85,cyw-.1,10)],L('#2a251a'));
-    poly([pt(cxw-.5,cyw+.55,4),pt(cxw-.1,cyw+.55,4),pt(cxw-.1,cyw+.62,9),pt(cxw-.5,cyw+.62,9)],L('#8a6f4a'));
+    const RH=mt?37:18,R0=pt(cxw-.85,cyw,RH),R1=pt(cxw+.85,cyw,RH),E00=pt(cxw-.85,cyw-.9,0),E10=pt(cxw+.85,cyw-.9,0),E01=pt(cxw-.85,cyw+.9,0),E11=pt(cxw+.85,cyw+.9,0);
+    poly([E00,E10,R1,R0],L(P[0]),mt?'#050505':'#4a4129');
+    poly([E10,E11,R1],L(P[1]),mt?'#050505':'#3a3322');
+    poly([E01,E11,R1,R0],L(mt?'#3a3a40':P[2]),mt?'#050505':'#4a4129');
+    if(mt){poly([R0,R1,pt(cxw+.85,cyw+.1,RH-2),pt(cxw-.85,cyw+.1,RH-2)],L(P[3]));poly([pt(cxw-.85,cyw+.9,0),pt(cxw+.85,cyw+.9,0),pt(cxw+.85,cyw+.9,3),pt(cxw-.85,cyw+.9,3)],L(P[3]));wline(pt(cxw,cyw,RH),pt(cxw,cyw,RH+13),'#222',1.6);cx.fillStyle=L('#111');cx.fillRect(sx,sy-(RH+13)*z,9*z,6*z);cx.fillStyle=L('#9c2a24');cx.fillRect(sx,sy-(RH+11)*z,9*z,1.6*z);}
+    poly([pt(cxw+.85,cyw-.2,0),pt(cxw+.85,cyw+.25,0),pt(cxw+.85,cyw+.1,mt?24:10),pt(cxw+.85,cyw-.1,mt?24:10)],L(P[4]));
+    poly([pt(cxw-.5,cyw+.55,4),pt(cxw-.1,cyw+.55,4),pt(cxw-.1,cyw+.62,9),pt(cxw-.5,cyw+.62,9)],L(mt?'#7a2420':P[3]));
     wline(pt(cxw-.85,cyw+.9,0),pt(cxw-1.2,cyw+1.15,0),'#5a4a2a',1);wline(pt(cxw+.85,cyw+.9,0),pt(cxw+1.2,cyw+1.15,0),'#5a4a2a',1);
   }else if(t==='campfire'){
     shadowAt(cxw,cyw,10,4);
@@ -123,7 +126,7 @@ function genCamps(r){
   // 버려진 캠프
   for(let c=0;c<n;c++){
     const s=pick(5,5);if(!s)break;const [x,y]=s;
-    const camp={x,y,flag:null,militia:r()<.8};G.camps.push(camp);
+    const camp={x,y,flag:null,militia:r()<.5};G.camps.push(camp);
     // 철조망 고리(출입구 틈 2~3곳)
     const gaps=[r()*6.28,r()*6.28,r()*6.28],R=4.6;
     for(let k=0;k<22;k++){
@@ -131,8 +134,16 @@ function genCamps(r){
       const wx=Math.round(x+Math.cos(a)*R),wy=Math.round(y+Math.sin(a)*R);if(inb(wx,wy))addOb('wire',wx,wy);
     }
     for(let k=0;k<rint(r,2,4);k++)campPlace(r,'sandbag',x,y,3.4,12);
-    for(let k=0;k<rint(r,1,3);k++)campPlace(r,'tent',x,y,2.8,24);
-    campPlace(r,'campfire',x,y,1.6,10);
+    if(camp.militia){   // 자경단 캠프: 온전한 검붉은 텐트, 감시탑·감시포 1~2개씩, 불 켜진 모닥불, 사방에 지뢰
+      for(let k=0;k<rint(r,1,2);k++)campPlace(r,'miltent',x,y,2.8,24);
+      camp.towers=[];for(let k=0;k<rint(r,1,2);k++){const o=campPlace(r,'tower',x,y,3.6,24);if(o)camp.towers.push(o);}
+      for(let k=0;k<rint(r,1,2);k++)campPlace(r,'mortar',x,y,3.2,24);
+      const cf=campPlace(r,'campfire',x,y,1.6,10);if(cf)cf.lit=true;
+      for(let k=0,m=0;k<80&&m<rint(r,9,14);k++){const a=r()*6.283,d=1.5+r()*5.6;if(addOb('mine',Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d)))m++;}
+    }else{
+      for(let k=0;k<rint(r,1,3);k++)campPlace(r,'tent',x,y,2.8,24);
+      campPlace(r,'campfire',x,y,1.6,10);
+    }
     const crates=rint(r,1,2);for(let k=0;k<crates;k++)campPlace(r,'crate',x,y,2.6,16);
     for(let k=0;k<rint(r,0,2);k++)campPlace(r,r()<.5?'shed':'ruin',x,y,3.4,30);
     if(r()<.35)campPlace(r,'house',x,y,3.4,30);
@@ -168,6 +179,7 @@ function genCamps(r){
     const g=milGroup(cx0,cy0,f?3:4,f?{fixed:true,flag:f}:{});
     g.n=milFill(rnd,g,milGuns(rnd,3+Math.floor(rnd()*4),.25),3.2,.35);
     if(g.n<=0)G.militia.splice(G.militia.indexOf(g),1);
+    for(const tw of c.towers||[]){if(!G.obSet.has(tw))continue;const tg=milGroup(tw.x+.5,tw.y+.5,1.6,{fixed:true,post:tw});tg.n=milFill(rnd,tg,['sniper'],1.4,0);if(tg.n<=0)G.militia.splice(G.militia.indexOf(tg),1);}
   }
   if(G.milTotal!=null)G.milTotal=G.civs.filter(c=>c.mil).length;
 };}

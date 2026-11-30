@@ -398,3 +398,9 @@ npm run dist         # 설치 파일 생성 (Windows NSIS / macOS dmg / Linux Ap
 - 자경단 감시탑·감시포·지뢰는 별도 `n` SVG 대신 기존 팀 SVG(`sprOwn` 칸)를 재사용한다. 중복 SVG 삭제.
 - 새 적군/동맹: `addFaction({id,name,team,col,hostile,sprOwn,spawnCamp})` — 동맹(`hostile:false`)은 `isAllyT` 에 자동 반영.
 - 새 캠프 종류: `addCampKind({id,w,faction,build(r,x,y,camp)})`. 구조물은 `o.fac=세력id` 로 표시하면 해당 세력 SVG 를 쓴다.
+
+## 통합 이미터 VFX (src/98_vfx.js)
+Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충격파를 한 시스템에서 그린다(별도 WebGL 캔버스 → 일반층 + 가산(`lighter`)층 2회 합성, WebGL 불가 시 Canvas2D 대체).
+- `vfx.burst('boom', x, y, {s:1.2})` 일회성 / `vfx.src(key,'fire',x,y,rate,{h})` 지속 방출 / `vfx.timed(preset,x,y,rate,초)` / `vfx.add(name,def)` 새 프리셋. 프리셋 필드는 파일 머리말 참고.
+- 대체된 기존 사용처: 폭발·연기·먼지·불꽃(`fxPush`), 화염·연막 지대(`G.zones`), 불 켜진 모닥불, 공방 굴뚝(작업 중엔 더 진하게), 추락 잔해의 연기, 심하게 부서진 구조물, 격침된 차량, 화염병 드론.
+- 끄기: `localStorage['trench.vfx']='0'`.

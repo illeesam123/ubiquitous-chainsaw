@@ -112,6 +112,20 @@ function campCraters(r,cx0,cy0,rad,n){
     if(r()<.5){const dx=r()<.5?1:0,dy=1-dx,j=(y+dy)*G.w+x+dx;if(inb(x+dx,y+dy)&&!G.obst[j]&&G.tt[j]!==2&&G.tt[j]!==4&&!G.road[j]&&!G.trench[j])G.trench[j]=255;}
   }
 }
+// ---- 캠프 종류 정의 (새 종류는 addCampKind 로 추가) ----
+const campOwn=(o,fac)=>{if(o){o.fac=fac;}return o;};
+addCampKind({id:'abandoned',w:1,faction:null,build(r,x,y,camp){
+  for(let k=0;k<rint(r,1,3);k++)campPlace(r,'tent',x,y,2.8,24);
+  campPlace(r,'campfire',x,y,1.6,10);
+}});
+addCampKind({id:'militia',w:1,faction:'militia',build(r,x,y,camp){   // 온전한 검붉은 텐트, 감시탑·감시포 1~2개씩, 불 켜진 모닥불, 사방에 지뢰
+  const F=camp.faction;
+  for(let k=0;k<rint(r,1,2);k++)campOwn(campPlace(r,'miltent',x,y,2.8,24),F);
+  camp.towers=[];for(let k=0;k<rint(r,1,2);k++){const o=campOwn(campPlace(r,'tower',x,y,3.6,24),F);if(o)camp.towers.push(o);}
+  for(let k=0;k<rint(r,1,2);k++)campOwn(campPlace(r,'mortar',x,y,3.2,24),F);
+  const cf=campPlace(r,'campfire',x,y,1.6,10);if(cf)cf.lit=true;
+  for(let k=0,m=0;k<80&&m<rint(r,9,14);k++){const a=r()*6.283,d=1.5+r()*5.6;if(campOwn(addOb('mine',Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d)),F))m++;}
+}});
 function genCamps(r){
   G.camps=[];
   const w=G.w,h=G.h,n=Math.max(1,Math.round(w*h/CAMP.perMap)+(r()<.5?1:0)),sites=[];
@@ -126,7 +140,7 @@ function genCamps(r){
   // 버려진 캠프
   for(let c=0;c<n;c++){
     const s=pick(5,5);if(!s)break;const [x,y]=s;
-    const camp={x,y,flag:null,militia:r()<.5};G.camps.push(camp);
+    const kind=pickCampKind(r),camp={x,y,flag:null,kind:kind.id,faction:kind.faction||null};G.camps.push(camp);
     // 철조망 고리(출입구 틈 2~3곳)
     const gaps=[r()*6.28,r()*6.28,r()*6.28],R=4.6;
     for(let k=0;k<22;k++){
@@ -134,16 +148,7 @@ function genCamps(r){
       const wx=Math.round(x+Math.cos(a)*R),wy=Math.round(y+Math.sin(a)*R);if(inb(wx,wy))addOb('wire',wx,wy);
     }
     for(let k=0;k<rint(r,2,4);k++)campPlace(r,'sandbag',x,y,3.4,12);
-    if(camp.militia){   // 자경단 캠프: 온전한 검붉은 텐트, 감시탑·감시포 1~2개씩, 불 켜진 모닥불, 사방에 지뢰
-      for(let k=0;k<rint(r,1,2);k++)campPlace(r,'miltent',x,y,2.8,24);
-      camp.towers=[];for(let k=0;k<rint(r,1,2);k++){const o=campPlace(r,'tower',x,y,3.6,24);if(o)camp.towers.push(o);}
-      for(let k=0;k<rint(r,1,2);k++)campPlace(r,'mortar',x,y,3.2,24);
-      const cf=campPlace(r,'campfire',x,y,1.6,10);if(cf)cf.lit=true;
-      for(let k=0,m=0;k<80&&m<rint(r,9,14);k++){const a=r()*6.283,d=1.5+r()*5.6;if(addOb('mine',Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d)))m++;}
-    }else{
-      for(let k=0;k<rint(r,1,3);k++)campPlace(r,'tent',x,y,2.8,24);
-      campPlace(r,'campfire',x,y,1.6,10);
-    }
+    kind.build(r,x,y,camp);
     const crates=rint(r,1,2);for(let k=0;k<crates;k++)campPlace(r,'crate',x,y,2.6,16);
     for(let k=0;k<rint(r,0,2);k++)campPlace(r,r()<.5?'shed':'ruin',x,y,3.4,30);
     if(r()<.35)campPlace(r,'house',x,y,3.4,30);
@@ -167,19 +172,12 @@ function genCamps(r){
   try{if(!G.special&&!G.cfg.flat&&!G.cfg.noCamps)genCamps(mulberry(hashStr(G.cfg.seed+'#camp')()));}catch(e){console.error('캠프 생성 오류',e);}
   return res;
 };}
-// 캠프 자경단: 캠프마다 소규모 경계 무리(깃대가 있으면 깃대 곁)
+// 캠프 세력 병력: 세력마다 spawnCamp 가 배치한다
 {const _gc=genCivs;genCivs=function(){
   _gc();
   if(!G.camps||!G.camps.length||G.campMil)return;
-  G.campMil=true;G.militia=G.militia||[];
+  G.campMil=true;
   const rnd=mulberry(hashStr((G.cfg.seed||'')+'#campmil'));
-  for(const c of G.camps){
-    if(!c.militia)continue;
-    const f=c.flag&&G.obSet.has(c.flag)?c.flag:null,cx0=f?f.x+.5:c.x+.5,cy0=f?f.y+.5:c.y+.5;
-    const g=milGroup(cx0,cy0,f?3:4,f?{fixed:true,flag:f}:{});
-    g.n=milFill(rnd,g,milGuns(rnd,3+Math.floor(rnd()*4),.25),3.2,.35);
-    if(g.n<=0)G.militia.splice(G.militia.indexOf(g),1);
-    for(const tw of c.towers||[]){if(!G.obSet.has(tw))continue;const tg=milGroup(tw.x+.5,tw.y+.5,1.6,{fixed:true,post:tw});tg.n=milFill(rnd,tg,['sniper'],1.4,0);if(tg.n<=0)G.militia.splice(G.militia.indexOf(tg),1);}
-  }
+  for(const c of G.camps){const f=c.faction&&FACTIONS[c.faction];if(f&&f.spawnCamp&&!G.cfg.noCampTroops)f.spawnCamp(rnd,c);}
   if(G.milTotal!=null)G.milTotal=G.civs.filter(c=>c.mil).length;
 };}

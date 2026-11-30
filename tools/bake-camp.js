@@ -9,7 +9,7 @@ const NM = { miltent: '자경단 텐트', mine: '지뢰', tower: '감시탑', mo
   const res = await p.evaluate(() => {
     startGame({ seed: 'S1', biome: 'plain', size: 96, enemies: 1, soldiers: 12, minDist: 30, flat: true }); G.paused = true;
     const out = {};
-    for (const ty of ['miltent','mine','tower','mortar','tent', 'campfire', 'milflag', 'scrap', 'wreckheli', 'wreckjet']) {
+    for (const ty of ['miltent','tent', 'campfire', 'milflag', 'scrap', 'wreckheli', 'wreckjet']) {
       let o = null; for (let y = 20; y < 80 && !o; y += 4) for (let x = 20; x < 80 && !o; x += 4) o = addOb(ty, x, y);
       if (!o) continue;
       const key = [ty, 'plain', o.size, 0, 0, 0, '', 'n', '', 0].join('|');

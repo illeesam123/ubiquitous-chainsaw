@@ -393,3 +393,8 @@ npm run dist         # 설치 파일 생성 (Windows NSIS / macOS dmg / Linux Ap
 - 자경단 무리 확률 50%. 자경단 캠프: 온전한 검붉은 텐트(지붕 높이 = 일반 건물), 감시탑·감시포 1~2개씩(탑마다 저격수 1), 불 켜진 모닥불, 사방에 기본 지뢰 9~14개(자연 지뢰도 이제 작동).
 - 보급 상자 보상 3.5배(70~210). 모닥불·공방 굴뚝은 그라데이션 블룸+연기 애니메이션, 켜진 모닥불은 밤 조명도 낸다.
 - 화염병 드론 표식은 SVG(`tools/bake-dronefire.js`), 자연 지뢰·탑·포·텐트 SVG는 `tools/bake-camp.js`.
+
+### 세력(제삼자) 확장 구조 (src/95b_factions.js)
+- 자경단 감시탑·감시포·지뢰는 별도 `n` SVG 대신 기존 팀 SVG(`sprOwn` 칸)를 재사용한다. 중복 SVG 삭제.
+- 새 적군/동맹: `addFaction({id,name,team,col,hostile,sprOwn,spawnCamp})` — 동맹(`hostile:false`)은 `isAllyT` 에 자동 반영.
+- 새 캠프 종류: `addCampKind({id,w,faction,build(r,x,y,camp)})`. 구조물은 `o.fac=세력id` 로 표시하면 해당 세력 SVG 를 쓴다.

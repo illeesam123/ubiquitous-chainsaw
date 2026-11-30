@@ -50,7 +50,7 @@ function lqSyncButton(){
   const b=document.getElementById('bLightQuality');if(!b)return;
   b.classList.toggle('on',LQ.on);b.setAttribute('aria-pressed',String(LQ.on));
   b.textContent='조명 '+(LQ.on?'켜짐':'꺼짐');
-  b.title='야간 차량 헤드라이트 연출 '+(LQ.on?'켜짐':'꺼짐');
+  b.title='방향성 조명 연출 '+(LQ.on?'켜짐':'꺼짐');
 }
 function lqToggle(){
   LQ.on=!LQ.on;
@@ -60,7 +60,7 @@ function lqToggle(){
 (function(){
   const settings=document.getElementById('settings');if(!settings)return;
   const sec=document.createElement('div');sec.className='sec';sec.id='lightQualitySetting';
-  sec.innerHTML='<b>조명</b><div class="tg"><span class="lb">야간 차량 헤드라이트</span><button class="btn" id="bLightQuality" type="button"></button></div>';
+  sec.innerHTML='<b>조명</b><div class="tg"><span class="lb">방향성 조명</span><button class="btn" id="bLightQuality" type="button"></button></div>';
   settings.appendChild(sec);
   document.getElementById('bLightQuality').addEventListener('click',lqToggle);lqSyncButton();
 })();

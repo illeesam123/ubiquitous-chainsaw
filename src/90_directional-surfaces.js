@@ -42,10 +42,12 @@ function lqsDrawBehind(o){
   const p0=toS(cxw,cyw),p1=toS(cxw+c,cyw+s);let dx=p1[0]-p0[0],dy=p1[1]-p0[1],n=Math.hypot(dx,dy)||1;
   dx/=n;dy/=n;
   const shift=Math.max(.65,1.1*z),color='#'+rgb.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
-  const [sx,sy]=toS(cxw,cyw);
+  const [sx,sy]=toS(cxw,cyw),phase=wmod((G.time||0),240)/240;
+  const maskX=sx+dx*shift+Math.sin(phase*Math.PI*2)*2*z;
+  const maskY=sy+dy*shift-2.4*z;
   cx.save();cx.globalAlpha=Math.min(.94,strength*5.2);
-  if(asset.flip)sprBlitFlip(glow,sx+dx*shift,sy+dy*shift,z,false,color);
-  else sprBlitTint(glow,sx+dx*shift,sy+dy*shift,z,color,false);
+  if(asset.flip)sprBlitFlip(glow,maskX,maskY,z,false,color);
+  else sprBlitTint(glow,maskX,maskY,z,color,false);
   cx.restore();
 }
 const _drawObSvgLight=drawOb;

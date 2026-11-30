@@ -420,7 +420,7 @@ function aiMine(T,free){
     if(typeof avSafe==='function'&&!avSafe(i%w,(i/w)|0,AV.mineGap))continue;
     const d=Math.hypot(i%w-T.flag.x,((i/w)|0)-T.flag.y);if(d<bd){bd=d;best=i;}
   }
-  if(best!==null&&(T.res.metal<70||T.res.money<350||ORE[G.ore[best]].work<12)){
+  if(best!==null){
     const e=issueWork(T.id,'mine',[[best%w,(best/w)|0]],null,2,free);if(!e)return;
   }
   // 아직 못 찾았으면 가까운 동굴 입구로 정찰 병사를 보낸다
@@ -432,7 +432,7 @@ function aiMine(T,free){
 }
 // ---- 수입: 돈이 마르면 자연 건물을 '범위'로 철거해 달러·자재를 번다 ----
 function aiIncome(T,free){
-  if(free.length<2||T.res.money>=260)return;
+  if(free.length<3)return;   // 돈이 남아도 계속 번다(자원 상한 없음)
   const A=T.ai;if(A.incAt&&G.time-A.incAt<10)return;
   let best=null,b2=1e9;
   for(const o of G.obSet){

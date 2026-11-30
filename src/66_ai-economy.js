@@ -76,13 +76,12 @@ function aiEconMine(T,P,ctx){
 function A0(T){return T.ai&&T.ai.persona==='swarm'?320:0;}   // 군집형은 드론 재료인 금속을 팔지 않는다
 function aiEconSell(T,P){
   if(!T.pad||T.order.lines.length>=SHOP.maxLines-2)return false;
-  if(T.res.money>=SHOP.packCost+P.keepMoney+60)return false;   // 달러가 모자랄 때만 환전한다
   const pend=(k)=>T.order.lines.some(l=>l.kind==='trade'&&l.from===k);
-  const plan=[['metal',Math.max(P.keepM,A0(T)),40,260],['wood',Math.max(P.keepW,A0(T)),60,260],['bullets',Math.max(P.keepB,300),120,400]];
+  const plan=[['metal',Math.max(P.keepM,A0(T)),40,1500],['wood',Math.max(P.keepW,A0(T)),60,1500],['bullets',Math.max(P.keepB,300),120,1200]];
   let best=null,bv=0;
   for(const [k,keep,min,max] of plan){
     const extra=T.res[k]-keep;if(extra<min||pend(k))continue;
-    const v=extra*RVAL[k];if(v>bv){bv=v;best=[k,Math.min(max,Math.floor(extra*.7))];}
+    const v=extra*RVAL[k];if(v>bv){bv=v;best=[k,Math.min(max,Math.floor(extra*.85))];}
   }
   if(!best)return false;
   return !shopAddTrade(T.id,best[0],'money',best[1]);

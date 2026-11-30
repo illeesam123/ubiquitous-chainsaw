@@ -1,11 +1,10 @@
 // ================= 입력 =================
-// Keep keyboard focus in the battlefield while a game is active.
+// 게임 중 Tab 키로 전장 포커스가 앱 밖으로 빠져나가지 않도록 한다.
 cv.tabIndex=0;cv.setAttribute('aria-label','게임 전장');cv.style.outline='none';
 function focusGameCanvas(){try{cv.focus({preventScroll:true});}catch(e){cv.focus();}}
 cv.addEventListener('pointerdown',focusGameCanvas,{capture:true});
 window.addEventListener('blur',()=>{keys.clear();drag=null;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();drag=null;}});
-// ================= 입력 =================
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   if(!G)return;

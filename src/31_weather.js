@@ -134,22 +134,14 @@ function collectLights(){
 }
 function nightPass(){
   const k=WFX.night;if(k<.02)return;
-  const sw=Math.ceil(W/2),sh=Math.ceil(H/2);
-  if(!WFX.nc||WFX.nc.width!==sw||WFX.nc.height!==sh){WFX.nc=document.createElement('canvas');WFX.nc.width=sw;WFX.nc.height=sh;WFX.nx=WFX.nc.getContext('2d');}
-  const n=WFX.nx,lights=collectLights();
-  n.setTransform(1,0,0,1,0,0);n.globalCompositeOperation='source-over';n.clearRect(0,0,sw,sh);
-  n.fillStyle=`rgba(4,8,26,${.7*k})`;n.fillRect(0,0,sw,sh);
-  n.globalCompositeOperation='destination-out';
-  for(const l of lights){
-    const x=l.x/2,y=l.y/2,r=l.r/2,g=n.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,`rgba(0,0,0,${Math.min(1,l.a)})`);g.addColorStop(.55,`rgba(0,0,0,${Math.min(1,l.a)*.5})`);g.addColorStop(1,'rgba(0,0,0,0)');
-    n.fillStyle=g;n.fillRect(x-r,y-r,r*2,r*2);
-  }
-  cx.drawImage(WFX.nc,0,0,W,H);
+  // 밤: 어두운 덮개 대신 푸른색 블렌딩(곱하기 + 소프트라이트)으로 색감을 바꾼다. 불빛은 그 위에 가산 합성.
+  const lights=collectLights(),kk=Math.min(1,k),mm=(c)=>Math.round(255+(c-255)*kk*.9);
+  cx.globalCompositeOperation='multiply';cx.fillStyle=`rgb(${mm(92)},${mm(116)},${mm(196)})`;cx.fillRect(0,0,W,H);
+  cx.globalCompositeOperation='soft-light';cx.fillStyle=`rgba(40,76,210,${.4*kk})`;cx.fillRect(0,0,W,H);
   cx.globalCompositeOperation='lighter';
   for(const l of lights){
     const g=cx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r*.75);
-    g.addColorStop(0,`rgba(${l.c},${.26*Math.min(1,l.a)*k})`);g.addColorStop(1,`rgba(${l.c},0)`);
+    g.addColorStop(0,`rgba(${l.c},${.34*Math.min(1,l.a)*k})`);g.addColorStop(1,`rgba(${l.c},0)`);
     cx.fillStyle=g;cx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2);
   }
   cx.globalCompositeOperation='source-over';

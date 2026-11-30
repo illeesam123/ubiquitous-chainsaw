@@ -3,7 +3,8 @@
 const FXV={on:true};
 try{if(localStorage.getItem('trench.fx')==='0')FXV.on=false;}catch(e){}
 // 하루(240초) 키프레임: [시각, r,g,b, 강도]
-const FXV_KEYS=[[0,255,186,140,.26],[22,255,236,215,.08],[40,255,255,255,0],[100,255,255,255,0],[125,255,208,128,.2],[150,255,138,108,.3],[170,120,140,205,.12],[225,120,140,205,.12],[240,255,186,140,.26]];
+// 새벽(0~)과 저녁(125~170)은 주홍색, 밤은 weather 패스의 푸른색 블렌딩이 맡으므로 여기서는 0
+const FXV_KEYS=[[0,255,104,66,.36],[22,255,190,150,.12],[40,255,255,255,0],[100,255,255,255,0],[122,255,160,92,.2],[142,255,98,60,.3],[160,255,110,80,.12],[176,255,255,255,0],[228,255,255,255,0],[234,255,104,66,.24],[240,255,104,66,.36]];
 function fxvGrade(t){
   let a=FXV_KEYS[0],b=FXV_KEYS[1];
   for(let i=0;i<FXV_KEYS.length-1;i++){if(t>=FXV_KEYS[i][0]&&t<=FXV_KEYS[i+1][0]){a=FXV_KEYS[i];b=FXV_KEYS[i+1];break;}}
@@ -83,10 +84,11 @@ function drawVisualFx(){
   const t=wmod(G.time,240),gr=fxvGrade(t),nt=WFX.night;
   const wet=Math.max(WFX.rain,WFX.fog,WFX.snow*.8);
   // 1) 색조: 곱하기로 전체 색감을 시간대에 맞춘다 (밤에는 자체 파랑이 있으므로 약하게)
-  const k=gr.k*(1-nt*.6)*(1-wet*.5);
+  const k=gr.k*(1-wet*.5)*(1-nt*.6);
   if(k>.01){
-    const m=(c)=>Math.round(255+(c-255)*Math.min(1,k*2.6));
+    const m=(c)=>Math.round(255+(c-255)*Math.min(.55,k*1.8));
     cx.globalCompositeOperation='multiply';cx.fillStyle=`rgb(${m(gr.r)},${m(gr.g)},${m(gr.b)})`;cx.fillRect(0,0,W,H);
+    cx.globalCompositeOperation='soft-light';cx.fillStyle=`rgba(${gr.r|0},${gr.g|0},${gr.b|0},${Math.min(.42,k*1.3)})`;cx.fillRect(0,0,W,H);   // 주홍 블렌딩
     cx.globalCompositeOperation='source-over';
     // 지평선 쪽 따뜻한 빛번짐 (위: 하늘색, 아래: 어둡게) — 세로 그라데이션
     const g=cx.createLinearGradient(0,0,0,H);

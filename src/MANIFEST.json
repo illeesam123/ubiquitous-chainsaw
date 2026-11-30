@@ -93,5 +93,6 @@
   "src/92_ui-layers.js",
   "src/93_idle-tinker.js",
   "src/94_weapon-gl.js",
-  "src/95_drone-molotov.js"
+  "src/95_drone-molotov.js",
+  "src/96_camps.js"
 ]

@@ -1,5 +1,5 @@
 // ================= 폭발 드론 개편: 기본 광역피해 제거 · 화염병 탑재 강화 =================
-// 기본 드론: 목표에 부딪히면 그 목표 하나에만 피해(광역·화재 없음). 격추당하면 폭발 없이 추락만 한다.
+// 기본 드론: 목표에 부딪히면 1×1칸 소형 폭발(반경 .8, 화재 없음). 격추당하면 폭발 없이 추락만 한다.
 // 화염병 탑재(군수공장에서 팀 단위 강화): 지금까지의 사양(체력·속도·피해량·반경) 그대로, 광역 피해가 폭발 대신 화염병 불길 효과로 터진다.
 const DRONE_FIRE_COST={metal:80,wood:40};
 function droneArmed(v){return !!(v&&G.teams[v.team]&&G.teams[v.team].droneFire);}
@@ -10,16 +10,12 @@ function droneBuyFire(T,quiet){
   if(!quiet&&T.id===0)toast('폭발 드론에 화염병을 탑재합니다');
   return true;
 }
-function droneDirect(v){   // 기본 드론: 가장 가까운 적 하나만 타격
-  const x=v.x,y=v.y,R=1.1;let best=null,bd=1e9;
-  const take=(kind,e,ex,ey)=>{const d=Math.hypot(ex-x,ey-y);if(d<=R&&d<bd){bd=d;best={kind,e};}};
-  for(const o of G.obSet)if((o.natural||o.team!==v.team)&&o.type!=='workshop')take('ob',o,o.x+o.size/2,o.y+o.size/2);
-  for(const u of G.units)if(!u.dead&&u.state!=='crew'&&!isAllyT(u.team,v.team)&&!u.lay)take('unit',u,u.x,u.y);
-  for(const c of G.civs||[])if(c.mil&&!c.dead)take('civ',c,c.x,c.y);
-  for(const q of G.vehicles)if(q!==v&&!q.dead&&!isAllyT(q.team,v.team))take('vehicle',q,q.x,q.y);
-  if(!best)return;
-  const e=best.e;
-  if(best.kind==='ob')damageOb(e,155);else if(best.kind==='vehicle')damageVehicle(e,125,v);else hurt(e,115,v);
+function droneDirect(v){   // 기본 드론: 1×1칸 소형 광역 피해(반경 .8), 화재 없음
+  const x=v.x,y=v.y,R=.8,f=(d)=>1-.35*d/R;
+  for(const o of [...G.obSet])if((o.natural||o.team!==v.team)&&o.type!=='workshop'){const d=Math.hypot(o.x+o.size/2-x,o.y+o.size/2-y);if(d<=R+o.size/2)damageOb(o,155*f(Math.min(R,d)));}
+  for(const u of G.units)if(!u.dead&&u.state!=='crew'&&!isAllyT(u.team,v.team)&&!u.lay){const d=Math.hypot(u.x-x,u.y-y);if(d<=R)hurt(u,115*f(d),v);}
+  for(const c of G.civs||[])if(c.mil&&!c.dead){const d=Math.hypot(c.x-x,c.y-y);if(d<=R)hurt(c,115*f(d),v);}
+  for(const q of [...G.vehicles])if(q!==v&&!q.dead&&!isAllyT(q.team,v.team)){const d=Math.hypot(q.x-x,q.y-y);if(d<=R)damageVehicle(q,125*f(d),v);}
 }
 function droneFireBlast(v){   // 화염병 드론: 기존 광역 피해 + 화염병 불길
   const x=v.x,y=v.y,r=2.25;
@@ -49,7 +45,7 @@ function droneFireBlast(v){   // 화염병 드론: 기존 광역 피해 + 화염
   let h=box.innerHTML;
   if(wsTier(o)<2)h+='<div style="color:var(--dim);margin-top:4px">🔥 드론 화염병 탑재: 군수공장에서 강화 가능</div>';
   else if(T.droneFire)h+='<div style="color:var(--accent);margin-top:4px">🔥 드론 화염병 탑재 완료 · 광역 피해가 화염병 불길로 터집니다</div>';
-  else h+='<button data-dfire class="btn" type="button" style="width:100%;margin-top:4px">🔥 드론 화염병 탑재 · '+wsCostText(DRONE_FIRE_COST)+'</button><div style="color:var(--dim);margin-top:2px">기본 드론은 목표 하나만 타격합니다. 탑재 시 광역 피해가 화염병 불길로 터집니다.</div>';
+  else h+='<button data-dfire class="btn" type="button" style="width:100%;margin-top:4px">🔥 드론 화염병 탑재 · '+wsCostText(DRONE_FIRE_COST)+'</button><div style="color:var(--dim);margin-top:2px">기본 드론은 1×1칸 소형 폭발만 일으킵니다. 탑재 시 광역 피해가 화염병 불길로 터집니다.</div>';
   box.innerHTML=h;
 };}
 document.addEventListener('click',e=>{

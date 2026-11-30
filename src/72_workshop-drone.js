@@ -349,7 +349,7 @@ stepTurrets=function(dt){
     if(best){
       T.res.bullets-=6;o.aim=Math.atan2(best.y-cy0,best.x-cx0);o.muz=.25;o.cd=1.55;
       fxPush({k:'trace',x1:cx0,y1:cy0,x2:best.x,y2:best.y,t:0,d:.2});sfx('mortar',cx0,cy0);
-      damageVehicle(best,VEH.drone.hp+1,{team:o.team});
+      damageVehicle(best,VEH.drone.hp+1,{team:o.team,sam:true});
     }
   }
   _stepTurretsDroneWS(dt);

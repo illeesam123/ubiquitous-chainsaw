@@ -41,14 +41,29 @@ function lqsDrawBehind(o){
   const c=Math.cos(angle),s=Math.sin(angle),cxw=o.x+o.size/2,cyw=o.y+o.size/2;
   const p0=toS(cxw,cyw),p1=toS(cxw+c,cyw+s);let dx=p1[0]-p0[0],dy=p1[1]-p0[1],n=Math.hypot(dx,dy)||1;
   dx/=n;dy/=n;
-  const shift=Math.max(.65,1.1*z),color='#'+rgb.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
-  const [sx,sy]=toS(cxw,cyw),phase=wmod((G.time||0),240)/240;
+  const shift=Math.max(.65,1.1*z);
+  // 색채 보완: ① 광원색에 물체 고유색(LODC)을 22% 섞어 재질감 있는 림 ② 반대편에 하늘/지면 반사색(낮: 청백, 밤: 따뜻한 주홍)의 약한 보조 림
+  const hex=(c)=>'#'+c.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
+  const base=lqsBaseRgb(o.type),mix=base?rgb.map((v,i)=>Math.round(v*.78+base[i]*.22)):rgb;
+  const color=hex(mix),night=WFX.night>.1,ph=wmod((G.time||0),240)/240;
+  const sky=night?[255,176,120]:(Math.abs(ph-.035)<.1||Math.abs(ph-.63)<.12?[150,170,255]:[150,196,255]);
+  const [sx,sy]=toS(cxw,cyw),phase=ph;
+  cx.save();
+  cx.globalAlpha=Math.min(.5,strength*2.4);
+  if(asset.flip)sprBlitFlip(glow,sx-dx*shift*.9,sy-dy*shift*.9-1.2*z,z,false,hex(sky));
+  else sprBlitTint(glow,sx-dx*shift*.9,sy-dy*shift*.9-1.2*z,z,hex(sky),false);
+  cx.restore();
   const maskX=sx+dx*shift+Math.sin(phase*Math.PI*2)*2*z;
   const maskY=sy+dy*shift-2.4*z;
   cx.save();cx.globalAlpha=Math.min(.94,strength*5.2);
   if(asset.flip)sprBlitFlip(glow,maskX,maskY,z,false,color);
   else sprBlitTint(glow,maskX,maskY,z,color,false);
   cx.restore();
+}
+function lqsBaseRgb(type){
+  const c=typeof LODC!=='undefined'&&LODC[type];const h=Array.isArray(c)?c[0]:c;
+  if(typeof h!=='string'||!/^#[0-9a-f]{6}$/i.test(h))return null;
+  return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 }
 const _drawObSvgLight=drawOb;
 drawOb=function(o){

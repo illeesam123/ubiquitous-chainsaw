@@ -34,12 +34,14 @@ function tinkClear(u,dropFun){
 }
 {const _ru=releaseUnit;releaseUnit=function(u){if(u.fun)tinkClear(u);return _ru(u);};}
 function tinkCount(team){let n=0;for(const o of G.obSet)if(o.fun&&o.team===team)n++;for(const t of G.tasks.values())if(t.fun&&t.team===team)n++;return n;}
+// 배회·소품 제작은 병사가 놀기 시작한 자리(홈)에서 5×5칸(±2) 안으로만 한정한다.
+function tinkHome(u){if(!u.tkHome)u.tkHome=[Math.floor(u.x),Math.floor(u.y)];return u.tkHome;}
 function tinkBuild(u){
-  const type=Math.random()<.5?'lamp':'fence',ux=Math.floor(u.x),uy=Math.floor(u.y);
+  const type=Math.random()<.5?'lamp':'fence',ux=Math.floor(u.x),uy=Math.floor(u.y),[hx,hy]=tinkHome(u);
   for(let k=0;k<14;k++){
-    const x=ux+rint(Math.random,-3,3),y=uy+rint(Math.random,-3,3);
+    const x=hx+rint(Math.random,-2,2),y=hy+rint(Math.random,-2,2);
     if(!inb(x,y)||(x===ux&&y===uy)&&k<10)continue;
-    if(taskCheck(u.team,'build',x,y,type))continue;
+    if(tinkFunIn(x,y,1).length||taskCheck(u.team,'build',x,y,type))continue;
     if(G.trench[y*G.w+x])continue;
     const t=getTask(u.team,'build',x,y,type,true);if(!t)continue;
     t.fun=true;t.work=TINK.work[type]||3;
@@ -51,9 +53,9 @@ function tinkBuild(u){
   return false;
 }
 function tinkWander(u){
-  const ux=Math.floor(u.x),uy=Math.floor(u.y);
+  const ux=Math.floor(u.x),uy=Math.floor(u.y),[hx,hy]=tinkHome(u);
   for(let k=0;k<8;k++){
-    const x=ux+rint(Math.random,-4,4),y=uy+rint(Math.random,-4,4);
+    const x=hx+rint(Math.random,-2,2),y=hy+rint(Math.random,-2,2);
     if(!inb(x,y)||(x===ux&&y===uy)||G.obst[y*G.w+x])continue;
     const p=findPathL(u.lay|0,u.team,ux,uy,x,y,false,1);
     if(p&&p.length&&p.length<=9){u.path=p;u.state='move';u.fun={k:'wander'};u.idleT=0;return true;}
@@ -80,7 +82,7 @@ function stepTinker(dt){
       continue;
     }
     if(!scan)continue;
-    if(u.state!=='idle'||u.lay||u.stun>0||u.state==='crew'||!isFreeUnit(u)){u.idleT=0;continue;}
+    if(u.state!=='idle'||u.lay||u.stun>0||u.state==='crew'||!isFreeUnit(u)){u.idleT=0;u.tkHome=null;continue;}
     u.idleT=(u.idleT||0)+sd;
     if(u.idleT<TINK.idle+(u.id%7))continue;
     u.idleT=TINK.idle-4-Math.random()*4;                    // 다음 시도는 몇 초 뒤
@@ -112,3 +114,29 @@ function stepTinker(dt){
   return L;
 };}
 {const _sw=stepWorld;stepWorld=function(dt){const r=_sw(dt);try{stepTinker(dt);}catch(e){console.error('소일거리 오류',e);}return r;};}
+
+// 소품은 '무시': 소품이 있는 자리에도 건설·참호 작업이 가능하고, 작업을 만들 때 소품은 그냥 치워진다.
+function tinkFunIn(x,y,size){
+  const L=new Set();
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    if(!inb(x+i,y+j))continue;
+    const o=G.obst[(y+j)*G.w+x+i];if(o&&o.fun)L.add(o);
+  }
+  return [...L];
+}
+function tinkSizeOf(kind,type){return kind==='build'?(OB[type]&&OB[type].size)||1:kind==='dig'?1:0;}
+{const _tc=taskCheck;taskCheck=function(team,kind,x,y,type){
+  const sz=tinkSizeOf(kind,type),L=sz?tinkFunIn(x,y,sz):[];
+  if(!L.length)return _tc(team,kind,x,y,type);
+  const saved=[];
+  for(const o of L)for(let j=0;j<o.size;j++)for(let i=0;i<o.size;i++){const k=(o.y+j)*G.w+o.x+i;if(G.obst[k]===o){saved.push([k,o]);G.obst[k]=null;}}
+  try{return _tc(team,kind,x,y,type);}finally{for(const [k,o] of saved)G.obst[k]=o;}
+};}
+{const _gt2=getTask;getTask=function(team,kind,x,y,type,create){
+  if(create&&(kind==='build'||kind==='dig')){
+    const sz=tinkSizeOf(kind,type),ex=G.tasks.get(tkey(kind,y*G.w+x));
+    if(ex&&ex.fun)dropTask(ex,false);   // 소일거리 작업 자리는 양보
+    for(const o of tinkFunIn(x,y,sz))removeOb(o);
+  }
+  return _gt2(team,kind,x,y,type,create);
+};}

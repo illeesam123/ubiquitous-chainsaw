@@ -16,9 +16,10 @@ function lqsLighting(){
 function lqsGlowSprite(e){
   if(!sprOk(e)||!e.img||!(e.w>0&&e.h>0))return null;
   let q=LQS.glows.get(e);if(q&&q.src===e.img)return q.sprite;
-  const pad=Math.max(3,Math.min(11,Math.round(Math.min(e.w,e.h)*.08)));
+  // 작은 패딩과 짧은 blur로 SVG 외곽에 붙는 얇은 림만 남긴다.
+  const pad=Math.max(2,Math.min(4,Math.round(Math.min(e.w,e.h)*.02)));
   const cv=document.createElement('canvas');cv.width=Math.max(1,Math.ceil(e.w+pad*2));cv.height=Math.max(1,Math.ceil(e.h+pad*2));
-  const g=cv.getContext('2d');g.shadowColor='#fff';g.shadowBlur=pad*.8;g.drawImage(e.img,pad,pad,e.w,e.h);
+  const g=cv.getContext('2d');g.shadowColor='#fff';g.shadowBlur=1.2;g.drawImage(e.img,pad,pad,e.w,e.h);
   const sprite={img:cv,x:e.x-pad,y:e.y-pad,w:cv.width,h:cv.height,bmp:{},tint:{}};
   LQS.glows.set(e,{src:e.img,sprite});return sprite;
 }
@@ -39,9 +40,9 @@ function lqsDrawBehind(o){
   const c=Math.cos(angle),s=Math.sin(angle),cxw=o.x+o.size/2,cyw=o.y+o.size/2;
   const p0=toS(cxw,cyw),p1=toS(cxw+c,cyw+s);let dx=p1[0]-p0[0],dy=p1[1]-p0[1],n=Math.hypot(dx,dy)||1;
   dx/=n;dy/=n;
-  const shift=Math.max(1.2,3.2*z),color='#'+rgb.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
+  const shift=Math.max(.35,.65*z),color='#'+rgb.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
   const [sx,sy]=toS(cxw,cyw);
-  cx.save();cx.globalAlpha=Math.min(.52,strength*2.35);
+  cx.save();cx.globalAlpha=Math.min(.78,strength*4);
   if(asset.flip)sprBlitFlip(glow,sx+dx*shift,sy+dy*shift,z,false,color);
   else sprBlitTint(glow,sx+dx*shift,sy+dy*shift,z,color,false);
   cx.restore();
@@ -51,3 +52,4 @@ drawOb=function(o){
   try{lqsDrawBehind(o);}catch(e){}
   return _drawObSvgLight(o);
 };
+

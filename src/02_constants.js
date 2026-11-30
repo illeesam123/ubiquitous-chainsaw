@@ -6,7 +6,7 @@ const RIFLE={dmg:14,int:.95,range:8,cost:.5,acc:.9};
 const RK=['money','bullets','metal','wood'];
 const RN={money:'달러',bullets:'총알',metal:'금속',wood:'나무'};
 const OB={
-  tree:{n:'나무',hp:60,absorb:.25,block:false,demo:4,gain:{wood:[22,40]}},
+  tree:{n:'나무',hp:60,absorb:.25,block:false,demo:4,gain:{wood:[7,13]}},
   rock:{n:'바위',hp:240,absorb:.6,block:true,demo:8,gain:{metal:[22,40]}},
   house:{n:'폐가',building:true,ammo:12,hp:320,absorb:.55,block:true,demo:14,gain:{wood:[8,12],metal:[2,4],money:[10,30]},slots:3,gun:{dmg:20,int:.8,range:9.5,cost:.6,acc:.9},collapse:25},
   shed:{n:'헛간',building:true,ammo:6,hp:170,absorb:.45,block:true,demo:8,gain:{wood:[5,9],money:[0,14]},slots:1,gun:{dmg:16,int:.9,range:8.5,cost:.5,acc:.9},collapse:12},

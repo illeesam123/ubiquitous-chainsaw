@@ -1,4 +1,11 @@
 // ================= 입력 =================
+// Keep keyboard focus in the battlefield while a game is active.
+cv.tabIndex=0;cv.setAttribute('aria-label','게임 전장');cv.style.outline='none';
+function focusGameCanvas(){try{cv.focus({preventScroll:true});}catch(e){cv.focus();}}
+cv.addEventListener('pointerdown',focusGameCanvas,{capture:true});
+window.addEventListener('blur',()=>{keys.clear();drag=null;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();drag=null;}});
+// ================= 입력 =================
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   if(!G)return;
@@ -96,6 +103,8 @@ cv.addEventListener('wheel',e=>{
   const [nx,ny]=toS(wx,wy);cam.x+=sx-nx;cam.y+=sy-ny;clampCamera();
 },{passive:false});
 window.addEventListener('keydown',e=>{
+  const editing=e.target&&e.target.closest&&e.target.closest('input,select,textarea,[contenteditable="true"]');
+  if(e.key==='Tab'&&G&&G.phase!=='over'&&$('lobby')?.hidden&&!editing){e.preventDefault();focusGameCanvas();return;}
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;
   const k=e.key.toLowerCase();
   if('wasd'.includes(k)||k.startsWith('arrow'))keys.add(k);

@@ -12,7 +12,7 @@ function aiStructSeats(T){
   const tg=new Map();for(const u of G.units)if(!u.dead&&u.team===T.id&&u.garTarget)tg.set(u.garTarget,(tg.get(u.garTarget)||0)+1);
   const list=[];let staffed=0,seats=0;
   for(const o of G.obSet){
-    if(o.natural||o.team!==T.id||!AISTR.gunTypes(o.type))continue;
+    if(o.natural||o.fun||o.team!==T.id||!AISTR.gunTypes(o.type))continue;
     const d=OB[o.type],on=o.occ.length+(tg.get(o)||0),need=d.slots-on;
     seats+=d.slots;staffed+=on;list.push({o,need,on});
   }

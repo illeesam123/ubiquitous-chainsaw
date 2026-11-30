@@ -3,7 +3,7 @@
 // - 남는 금속·나무·총알은 달러로 환전해 증원·제작에 쓴다(달러가 많아도 환전).
 // - 제작/건설 중인 병사는 채굴·채집에 빼앗지 않는다. 채굴은 놀고 있거나 이동 중인 병사를 쓰므로 공방·차량 제작과 동시에 진행된다.
 {const _am=aiMinePool;aiMinePool=function(T){
-  return _am(T).filter(u=>!(u.task&&(u.task.kind==='build'||u.task.kind==='upg'||u.task.kind==='craft')));
+  return _am(T).filter(u=>!(u.task&&!u.task.fun&&(u.task.kind==='build'||u.task.kind==='upg'||u.task.kind==='craft')));
 };}
 function aiEcoScale(T){const pop=popOf(T.id);return {extra:Math.floor(pop/14),jobs:Math.floor(pop/18)};}
 {const _em=aiEconMine;aiEconMine=function(T,P,ctx){

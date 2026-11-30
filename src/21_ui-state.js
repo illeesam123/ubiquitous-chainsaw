@@ -61,7 +61,7 @@ function releaseGarrison(){
 function selUnits(){return G?G.units.filter(u=>u.sel&&!u.dead&&u.team===0):[];}
 function selVehicles(){return G?G.vehicles.filter(v=>v.sel&&!v.dead&&v.team===0):[];}
 function mineUnits(){return G?G.units.filter(u=>u.team===0&&!u.dead&&u.state!=='crew'):[];}
-function selectFreeUnits(){if(!G)return;const free=G.units.filter(u=>u.team===0&&!u.dead&&u.state!=='crew'&&u.state==='idle'&&isFreeUnit(u));setSel(free,false);toast(`대기 병력 ${free.length}명 선택`);}
+function selectFreeUnits(){if(!G)return;const free=G.units.filter(u=>u.team===0&&!u.dead&&u.state!=='crew'&&(u.state==='idle'||u.fun)&&isFreeUnit(u));setSel(free,false);toast(`대기 병력 ${free.length}명 선택`);}
 function tileAt(sx,sy){const [x,y]=toW(sx,sy);return [Math.floor(x),Math.floor(y)];}
 function hitVehicle(sx,sy){if(viewLay===1)return null;let best=null,bd=Math.pow(clamp(30*cam.z,16,38),2);for(const v of G.vehicles){if(v.team!==0||v.dead)continue;const [x,y0]=toS(v.x,v.y),y=y0-(v.alt||0)*50*cam.z,dx=x-sx,dy=y-sy,d=dx*dx+dy*dy;if(d<bd){bd=d;best=v;}}return best;}
 function hitUnit(sx,sy){

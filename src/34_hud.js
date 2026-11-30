@@ -10,7 +10,7 @@ function updateHUD(){
   let th='';
   for(const t of G.teams){const vc=G.vehicles.filter(v=>v.team===t.id).length;th+=`<span class="chip"><i style="background:${TEAM_COL[t.id]}"></i>${t.name} ${teamCount(t.id)-vc}명 · 차량 ${vc}</span>`;}
   $('teams').innerHTML=th;
-  const free=G.units.filter(u=>u.team===0&&!u.dead&&u.state==='idle'&&isFreeUnit(u)).length;
+  const free=G.units.filter(u=>u.team===0&&!u.dead&&(u.state==='idle'||u.fun)&&isFreeUnit(u)).length;
   $('res').insertAdjacentHTML('beforeend',`<span class="chip">대기 병사 <b>${free}</b></span>`);
   {const esc=orderEscrow(T),eh=RK.filter(k=>esc[k]>0).map(k=>`${RN[k]} ${esc[k]}`).join(' · ');
    if(eh)$('res').insertAdjacentHTML('beforeend',`<span class="chip" title="헬기 주문에 묶인 자원 (취소 전까지 사용 불가)">보류 <b>${eh}</b></span>`);

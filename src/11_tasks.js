@@ -66,7 +66,7 @@ function getTask(team,kind,x,y,type,create){
   const T=G.teams[team];
   let work,cost=null,bomb=false;
   if(kind==='dig')work=DIG_WORK;
-  else if(kind==='demo'){const oo=G.obst[i],od=OB[oo.type];if(od.nodemo)return null;work=od.demo*((oo.natural||oo.team===team)?1:ENEMY_DEMO_MULT);
+  else if(kind==='demo'){const oo=G.obst[i],od=OB[oo.type];if(od.nodemo)return null;work=oo.fun?.5:od.demo*((oo.natural||oo.team===team)?1:ENEMY_DEMO_MULT);   // 소품(전등·울타리)은 순식간에 철거
     if(od.building){cost={bullets:od.ammo||10};if(!canAfford(T,cost))return null;pay(T,cost);bomb=true;if(team===0)toast(`폭약 설치 준비 · 총알 −${cost.bullets}`);}}
   else{const d=OB[type];work=d.build;cost=d.cost;if(!canAfford(T,cost))return null;pay(T,cost);}
   t={key:k,kind,x,y,idx:i,type,team,prog:0,work,cost,bomb,workers:new Set(),res:new Set()};
@@ -158,8 +158,8 @@ function finishTask(t){
     const o=G.obst[t.idx];
     if(o){
       for(const id of [...o.occ]){const u=G.uid.get(id);if(u)leaveGar(u);}
-      const g=OB[o.type].gain;
-      const enemy=!o.natural&&o.team!==t.team;
+      const g=o.fun?{}:OB[o.type].gain;   // 소품은 자원을 주지 않는다
+      const enemy=!o.natural&&o.team!==t.team&&!o.fun;
       if(enemy){const c0=OB[o.type].cost||{};const m=Math.round((c0.money||0)*.6)+rint(Math.random,8,20);T.res.money+=m;const got=[`+${m}달러`];
         for(const k of ['wood','metal','bullets']){if(c0[k]){const v=Math.max(1,Math.round(c0[k]*.5));T.res[k]+=v;got.push(`+${v}${RN[k]}`);}}
         if(t.team===0){G.lastGain='적 시설 해체 '+got.join(' ');G.gainShow=4;}}

@@ -115,6 +115,7 @@ function collectLights(){
     if((o.type==='house'||o.type==='apartment'||o.type==='warehouse'||o.type==='shed')&&occN)add(cxw,cyw,12,62,.8,'255,200,120');
     else if(o.type==='bunker'&&occN)add(cxw,cyw,10,70,.7,'255,210,140');
     else if(o.type==='tower'&&!o.natural)add(cxw,cyw,50,86,.8,'255,240,190');
+    else if(o.type==='lamp')add(cxw,cyw,18,82,.8,'255,230,150');
     else if(o.type==='medbay'&&!o.natural)add(cxw,cyw,14,70,.85,'210,255,215');
     else if(o.type==='mg'&&occN)add(cxw,cyw,8,40,.5,'255,214,140');
     if(o.muz>0)add(cxw,cyw,18,90,o.muz/.22,'255,210,120');

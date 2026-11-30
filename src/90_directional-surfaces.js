@@ -13,36 +13,49 @@ function lqsLighting(){
   else if(ty==='fog'){angle+=.12;rgb=rgb.map((v,i)=>Math.round(v*.55+[211,218,220][i]*.45));strength*=.48;}
   return {angle,rgb,strength};
 }
+// 눈에 확실히 보이도록: (1) 보이는 두 벽면을 광원 방향에 따라 밝게/어둡게 칠하고 (2) 지붕 윗면에 광원 쪽 그라데이션 (3) 광원 쪽 모서리에 림 라인.
+// 벽 법선은 월드 기준 동쪽(+x, 화면 오른쪽 아래 벽)과 남쪽(+y, 화면 왼쪽 아래 벽)이므로 광원 각 angle 과의 내적으로 밝기를 정한다.
+const LQS_GAIN=1.7;   // 전체 강도 배율
 function lqsSurfaceHighlight(o){
   if(!LQ?.on||!G||!o||o.fl>0||REC)return;
   const type=o.type,d=OB[type];
   if(!d||!(d.building||d.block||LQS.height[type]!==undefined)||['tree','fence','wire'].includes(type))return;
-  const z=cam.z;if(z<.48)return;
+  const z=cam.z;if(z<.4)return;
   const {angle,rgb,strength}=lqsLighting();
-  const cxw=o.x+o.size/2,cyw=o.y+o.size/2,[sx,sy]=toS(cxw,cyw);
-  const [lx,ly]=toS(cxw+Math.cos(angle),cyw+Math.sin(angle));
-  let dx=lx-sx,dy=ly-sy,dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
+  const S=Math.min(.9,strength*LQS_GAIN),fe=Math.cos(angle),fs=Math.sin(angle);
   const h=(LQS.height[type]||Math.min(34,12+(o.size||1)*5))*z;
-  const pts=[[o.x,o.y],[o.x+o.size,o.y],[o.x+o.size,o.y+o.size],[o.x,o.y+o.size]].map(([x,y])=>{const p=toS(x,y);return [p[0],p[1]-h];});
-  const center=[pts.reduce((n,p)=>n+p[0],0)/4,pts.reduce((n,p)=>n+p[1],0)/4],edges=[];
-  for(let i=0;i<4;i++){
-    const a=pts[i],b=pts[(i+1)%4],mx=(a[0]+b[0])*.5-center[0],my=(a[1]+b[1])*.5-center[1],ml=Math.hypot(mx,my)||1;
-    edges.push({a,b,dot:(mx*dx+my*dy)/ml});
-  }
-  const lit=edges.filter(e=>e.dot>.08).sort((a,b)=>b.dot-a.dot).slice(0,2);
-  const shade=edges.filter(e=>e.dot<-.12).sort((a,b)=>a.dot-b.dot).slice(0,1);
+  const P=[[o.x,o.y],[o.x+o.size,o.y],[o.x+o.size,o.y+o.size],[o.x,o.y+o.size]].map(([x,y])=>toS(x,y));
+  const top=P.map(p=>[p[0],p[1]-h]),low=P;
+  const col=(a)=>'rgba('+rgb.join(',')+','+a+')',dk=(a)=>'rgba(10,16,34,'+a+')';
   cx.save();cx.lineCap='round';cx.lineJoin='round';
-  cx.globalCompositeOperation='screen';
-  cx.lineWidth=Math.max(.7,1.25*z);
-  for(const e of lit){
-    cx.strokeStyle='rgba('+rgb.join(',')+','+(strength*(.34+.46*e.dot))+')';
-    cx.beginPath();cx.moveTo(e.a[0],e.a[1]);cx.lineTo(e.b[0],e.b[1]);cx.stroke();
+  // 벽면: [위 모서리 a, 위 모서리 b, 광원 내적]
+  const walls=[[2,1,fe],[3,2,fs]];   // 오른쪽 아래 벽(동), 왼쪽 아래 벽(남)
+  const mean=(fe+fs)/2;
+  for(const [a,b,f] of walls){
+    const rel=f-mean*.5;                     // 두 벽 중 더 빛을 받는 쪽이 밝아지도록 상대값을 섞는다
+    const quad=()=>{cx.beginPath();cx.moveTo(top[a][0],top[a][1]);cx.lineTo(top[b][0],top[b][1]);cx.lineTo(low[b][0],low[b][1]);cx.lineTo(low[a][0],low[a][1]);cx.closePath();};
+    const gr=cx.createLinearGradient(0,top[a][1],0,low[a][1]);
+    if(rel>0){cx.globalCompositeOperation='screen';gr.addColorStop(0,col(Math.min(.3,S*rel*.7)));gr.addColorStop(1,col(0));}
+    else{cx.globalCompositeOperation='multiply';gr.addColorStop(0,dk(Math.min(.3,S*(-rel)*.5+.04)));gr.addColorStop(1,dk(Math.min(.34,S*(-rel)*.5+.12)));}
+    cx.fillStyle=gr;quad();cx.fill();
   }
-  cx.globalCompositeOperation='source-over';
-  cx.lineWidth=Math.max(.65,.9*z);
-  for(const e of shade){
-    cx.strokeStyle='rgba(18,24,34,'+(strength*(.18+.2*Math.abs(e.dot)))+')';
-    cx.beginPath();cx.moveTo(e.a[0],e.a[1]);cx.lineTo(e.b[0],e.b[1]);cx.stroke();
+  // 지붕 윗면: 광원 쪽이 밝고 반대쪽은 살짝 어둡게
+  const lx=Math.cos(angle),ly=Math.sin(angle),L0=toS(o.x+o.size/2,o.y+o.size/2),L1=toS(o.x+o.size/2+lx,o.y+o.size/2+ly);
+  let dx=L1[0]-L0[0],dy=L1[1]-L0[1];const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
+  const cxm=(top[0][0]+top[2][0])/2,cym=(top[0][1]+top[2][1])/2,rr=Math.max(10,(o.size||1)*26*z);
+  const tg=cx.createLinearGradient(cxm-dx*rr,cym-dy*rr,cxm+dx*rr,cym+dy*rr);
+  cx.globalCompositeOperation='screen';tg.addColorStop(0,'rgba('+rgb.join(',')+',0)');tg.addColorStop(1,col(Math.min(.24,S*.4)));
+  cx.fillStyle=tg;cx.beginPath();for(let i=0;i<4;i++)cx[i?'lineTo':'moveTo'](top[i][0],top[i][1]);cx.closePath();cx.fill();
+  const tg2=cx.createLinearGradient(cxm+dx*rr,cym+dy*rr,cxm-dx*rr,cym-dy*rr);
+  cx.globalCompositeOperation='multiply';tg2.addColorStop(0,'rgba(255,255,255,1)');tg2.addColorStop(1,dk(Math.min(.22,S*.3)));
+  cx.fillStyle=tg2;cx.beginPath();for(let i=0;i<4;i++)cx[i?'lineTo':'moveTo'](top[i][0],top[i][1]);cx.closePath();cx.fill();
+  // 림: 광원 쪽을 향한 지붕 모서리
+  cx.globalCompositeOperation='screen';cx.lineWidth=Math.max(1,1.6*z);
+  const cen=[(top[0][0]+top[2][0])/2,(top[0][1]+top[2][1])/2];
+  for(let i=0;i<4;i++){
+    const a=top[i],b=top[(i+1)%4],mx=(a[0]+b[0])/2-cen[0],my=(a[1]+b[1])/2-cen[1],ml=Math.hypot(mx,my)||1,dot=(mx*dx+my*dy)/ml;
+    if(dot<.2)continue;
+    cx.strokeStyle=col(Math.min(.95,S*(.8+dot)));cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();
   }
   cx.restore();
 }

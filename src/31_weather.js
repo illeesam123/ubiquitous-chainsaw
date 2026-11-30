@@ -130,6 +130,9 @@ function collectLights(){
     if(f.k==='boom')add(f.x,f.y,10,150,Math.max(0,1-f.t/f.d),'255,170,80');
     else if(f.k==='trace')add(f.x1,f.y1,10,26,.6,'255,226,150');
   }
+  // 화면 중심과 광도 기준으로 정렬해 광원이 많을 때 주요 광원부터 표시한다.
+  const score=l=>l.a*Math.sqrt(Math.max(1,l.r))/(1+Math.hypot(l.x-W*.5,l.y-H*.5)/Math.max(80,l.r));
+  L.sort((a,b)=>score(b)-score(a));
   return L.length>150?L.slice(0,150):L;
 }
 function nightPass(){

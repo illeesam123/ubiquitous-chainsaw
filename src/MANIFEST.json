@@ -87,5 +87,6 @@
   "src/86_balance.js",
   "src/87_ai-heli-mines.js",
   "src/88_ai-eco-unlimited.js",
-  "src/89_light-quality.js"
+  "src/89_light-quality.js",
+  "src/90_directional-surfaces.js"
 ]

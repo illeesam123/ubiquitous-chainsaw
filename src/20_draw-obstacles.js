@@ -278,9 +278,11 @@ function drawCrater(x,y){
   cx.strokeStyle='rgba(255,240,200,.18)';cx.lineWidth=1.3*z;cx.beginPath();cx.ellipse(sx,sy,27*z,13.5*z,0,3.4,5.6);cx.stroke();
   if(G.flood&&G.flood[Math.floor(y)*G.w+Math.floor(x)]){cx.fillStyle='rgba(52,108,138,.66)';cx.beginPath();cx.ellipse(sx,sy+2*z,20*z,9.5*z,0,0,6.3);cx.fill();cx.strokeStyle='rgba(205,236,246,.3)';cx.lineWidth=Math.max(.7,z);cx.beginPath();cx.ellipse(sx-4*z,sy+1*z,7*z,2.6*z,0,0,6.3);cx.stroke();}
 }
+// 언덕 맵: 층이 다른 이웃 참호와는 이어 그리지 않는다
+function trLvSame(x,y,a,b){return !G.hill||G.lv[b*G.w+a]===G.lv[y*G.w+x];}
 function drawTrenchTile(x,y,v){
   const w=G.w,z=cam.z,d=PIT_PX,[X,Y]=VT(x,y),P=toSV;
-  const nb=(va,vb)=>{const [dx,dy]=unrotDir(va,vb),a=x+dx,b=y+dy;const q=inb(a,b)?G.trench[b*w+a]:0;return q>0&&q!==255;};
+  const nb=(va,vb)=>{const [dx,dy]=unrotDir(va,vb),a=x+dx,b=y+dy;const q=inb(a,b)?G.trench[b*w+a]:0;return q>0&&q!==255&&trLvSame(x,y,a,b);};
   const W=nb(-1,0),Nn=nb(0,-1),E=nb(1,0),S=nb(0,1);
   cx.save();
   cx.beginPath();diaPath(x,y);

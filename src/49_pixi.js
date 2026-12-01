@@ -162,7 +162,7 @@ function glBake(key,zb,w,h,ox,oy,wx,wy,fn){
   if(GL.bakes.size>4000)GL.bakes.clear();
   c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));
   const real=cx,sv={x:cam.x,y:cam.y,z:cam.z},sk=ELK;
-  const rp=rotXY(wx,wy);cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cam.z=zb;cam.x=ox-(rp[0]-rp[1])*32*zb;cam.y=oy-(rp[0]+rp[1])*16*zb;ELK=0;
+  const rp=rotXY(wx,wy);cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cam.z=zb;cam.x=ox-(rp[0]-rp[1])*32*zb;cam.y=oy-(rp[0]+rp[1])*16*zb+ec*zb;ELK=null;   // 아래 래퍼가 타일 높이(ec)로 평평하게 그린다(클립 diaPath 도 같은 높이)
   try{fn();}finally{cx=real;cam.x=sv.x;cam.y=sv.y;cam.z=sv.z;ELK=sk;}
   GL.bakes.set(key,c);return c;
 }
@@ -239,11 +239,11 @@ function glGroundEnd(defer){
 }
 
 // ---- 참호·구덩이 타일: 타일마다 clip+다각형 수십 개를 매 프레임 벡터로 그리던 것을, 모양별로 한 번 구워 스프라이트로 찍는다 ----
-// 키 = 팀색·이웃 연결(4비트)·균열 여부·줌 구간·회전·(언덕 맵이면) 주변 4×4 격자점의 고도차. 물 찬 구덩이(애니메이션)는 기존 벡터 경로 그대로.
+// 키 = 팀색·이웃 연결(4비트)·균열 여부·줌 구간·회전. 타일은 자기 층 높이에서 평평하게 그려(아래 drawTrenchTile 래퍼) 고도와 무관하게 재사용한다. 물 찬 구덩이(애니메이션)는 기존 벡터 경로 그대로.
 function trenchPass(x0,y0,x1,y1,onGround){
   const w=G.w,z=cam.z,zb=sprBkt(z),vec=[],hill=G.hill;
   const sc=onGround==='scene',gl=onGround===true&&GL.ready&&GL.on&&!GL.active&&glBegin(true),place=sc?scPlace:glPlace;
-  if(!GL.active||gl){
+  if(GL.tbake!==false&&(!GL.active||gl)){
     try{
       for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){
         const i=y*w+x,v=G.trench[i];if(!v)continue;
@@ -251,19 +251,18 @@ function trenchPass(x0,y0,x1,y1,onGround){
         const ec=hill?elevPx(x+.5,y+.5):0;let key;
         if(v===255)key='cr|'+zb;
         else{
-          const nb=(va,vb)=>{const [dx,dy]=unrotDir(va,vb),a=x+dx,b=y+dy;const q=inb(a,b)?G.trench[b*w+a]:0;return q>0&&q!==255?1:0;};
+          const nb=(va,vb)=>{const [dx,dy]=unrotDir(va,vb),a=x+dx,b=y+dy;const q=inb(a,b)?G.trench[b*w+a]:0;return q>0&&q!==255&&trLvSame(x,y,a,b)?1:0;};
           const hp=G.trenchHP[i]||0;
           key='tr|'+v+'|'+nb(-1,0)+nb(0,-1)+nb(1,0)+nb(0,1)+'|'+(hp>0&&hp<80?1:0)+'|'+zb;
         }
         key+='|'+VROT+'|'+(G.shV|0)+'|'+SPRV+'|'+(G.npit?pitAt(x+.5,y+.5).toFixed(1):'');
-        if(hill){for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=2;dx++)key+=','+Math.round(elevPx(x+dx,y+dy)-ec);}
         const [sx,sy]=toS(x+.5,y+.5),ox=48*zb,oy=60*zb;   // toS 는 고도를 이미 뺀 화면 위치
         let c=GL.bakes.get(key);
         if(!c){
           if(GL.bakes.size>4000)GL.bakes.clear();
           c=document.createElement('canvas');c.width=Math.ceil(96*zb);c.height=Math.ceil(110*zb);
           const real=cx,sv={x:cam.x,y:cam.y,z:cam.z},sk=ELK,rp=rotXY(x+.5,y+.5);
-          cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cam.z=zb;cam.x=ox-(rp[0]-rp[1])*32*zb;cam.y=oy-(rp[0]+rp[1])*16*zb+ec*zb;ELK=null;
+          cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cam.z=zb;cam.x=ox-(rp[0]-rp[1])*32*zb;cam.y=oy-(rp[0]+rp[1])*16*zb+ec*zb;ELK=null;   // 아래 래퍼가 타일 높이(ec)로 평평하게 그린다(클립 diaPath 도 같은 높이)
           try{if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}finally{cx=real;cam.x=sv.x;cam.y=sv.y;cam.z=sv.z;ELK=sk;}
           GL.bakes.set(key,c);
         }
@@ -277,3 +276,12 @@ function trenchPass(x0,y0,x1,y1,onGround){
   for(let q=0;q<vec.length;q+=3){const x=vec[q],y=vec[q+1],v=vec[q+2];if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}
 }
 function trenchVec(){const vec=GL.tvec||[];GL.tvec=null;for(let q=0;q<vec.length;q+=3){const x=vec[q],y=vec[q+1],v=vec[q+2];if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}}
+
+// 언덕 맵: 참호·구덩이 타일은 자기 칸 높이에서 평평하게 그린다.
+// 예전엔 흙더미(X±.02, Y-.22)·가장자리 선이 이웃 칸(경사면·다른 층)의 고도를 따라가서 꼭짓점이 튀어 '깨진 삼각형' 선이 생겼다.
+{const _dtt=drawTrenchTile,_dcr=drawCrater;
+  const flat=(f)=>function(x,y,v){
+    if(!G||!G.hill||ELK!==null)return f(x,y,v);
+    const e=elevPx(x+.5,y+.5);ELK=e;try{return f(x,y,v);}finally{ELK=null;}
+  };
+  drawTrenchTile=flat(_dtt);drawCrater=flat(_dcr);}

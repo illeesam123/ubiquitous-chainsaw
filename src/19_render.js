@@ -212,7 +212,6 @@ function drawGround(x0,y0,x1,y1){
     if(gg){for(const q of keep)glGroundChunk(q[0],q[1],q[2],q[3],q[4]);
       const defer=!GL.sceneOn&&WFX.acc<=.03;   // 눈이 없으면 참호 스프라이트를 같은 GL 렌더에 얹어 캔버스 복사를 1회로 줄인다
       if(!glGroundEnd(defer))for(const q of keep)cx.drawImage(q[0].cv,q[1],q[2],q[3],q[4]);
-      else if(GL.sceneOn){trenchPass(x0,y0,x1,y1,'scene');trenched=true;}
       else if(defer){trenchPass(x0,y0,x1,y1,true);trenched=true;}}}
     if(cam.z>=.8)for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){const i=y*w+x;if(G.tt[i]===2||G.tt[i]===4)waterQueue(x,y,i);}}
   }else{

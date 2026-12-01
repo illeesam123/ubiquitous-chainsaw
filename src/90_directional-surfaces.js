@@ -31,33 +31,48 @@ function lqsSpriteFor(o){
   if(!e&&k!==SPR.kr){e=SPR.map.get(SPR.kr)||sprFromFile(SPR.kr);flip=false;}
   return e?{e,flip}:null;
 }
+// 프레임마다 한 번만 계산(예전엔 장애물마다 조명·색 문자열을 다시 만들었다 — 나무까지 넣으면 수천 번)
+LQS.tick=0;LQS.mul={tree:.4,fence:.55,wire:.45,bush:.45};
+LQS.base={tree:'#86b85a',bush:'#78ad4c',fence:'#b59f70',wire:'#b4b4b0'};   // LODC 에 없는 종류의 고유색
+const lqsHex=(c)=>'#'+c.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
+function lqsFrame(){
+  if(LQS.fk===LQS.tick&&LQS.f)return LQS.f;
+  const {angle,rgb,strength}=lqsLighting(),c=Math.cos(angle),s=Math.sin(angle);
+  const r0=rotXY(0,0),r1=rotXY(c,s),vx=r1[0]-r0[0],vy=r1[1]-r0[1];let dx=(vx-vy)*32,dy=(vx+vy)*16;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
+  const night=WFX.night>.1,ph=wmod((G.time||0),240)/240;
+  const sky=night?[255,176,120]:(Math.abs(ph-.035)<.1||Math.abs(ph-.63)<.12?[150,170,255]:[150,196,255]);
+  LQS.fk=LQS.tick;return LQS.f={dx,dy,rgb,strength,sky:lqsHex(sky),phase:ph,cols:new Map()};
+}
+function lqsTypeCol(F,type){let c=F.cols.get(type);if(!c){c=lqsHex(lqsRimColor(lqsBaseRgb(type),F.rgb));F.cols.set(type,c);}return c;}
+// 뒤쪽(반사색) 림 + 앞쪽(광원색) 림 두 번 찍기. fn(오프셋x, 오프셋y, 색)
+function lqsPair(F,type,fn){
+  const z=cam.z,shift=Math.max(.65,1.1*z),mul=LQS.mul[type]||1;
+  cx.save();cx.globalAlpha=Math.min(.5,F.strength*2.4*mul);fn(-F.dx*shift*.9,-F.dy*shift*.9-1.2*z,F.sky);cx.restore();
+  cx.save();cx.globalAlpha=Math.min(.94,F.strength*5.2*mul);fn(F.dx*shift+Math.sin(F.phase*6.2832)*2*z,F.dy*shift-2.4*z,lqsTypeCol(F,type));cx.restore();
+}
 function lqsDrawBehind(o){
   if(!LQ.on||!G||!o||o.fl>0||REC)return;
   const d=OB[o.type];
-  if(!d||!(d.building||d.block||(typeof SPR_TYPES!=='undefined'&&SPR_TYPES.has(o.type)))||['tree','fence','wire'].includes(o.type))return;
+  if(!d||!(d.building||d.block||(typeof SPR_TYPES!=='undefined'&&SPR_TYPES.has(o.type))))return;
+  if(o.type==='tree'&&cam.z<.55)return;   // 멀리서 보는 나무는 림이 티가 안 나므로 건너뜀
   const asset=lqsSpriteFor(o);if(!asset)return;
   const glow=lqsGlowSprite(asset.e);if(!glow)return;
-  const {angle,rgb,strength}=lqsLighting(),z=cam.z;
-  const c=Math.cos(angle),s=Math.sin(angle),cxw=o.x+o.size/2,cyw=o.y+o.size/2;
-  const p0=toS(cxw,cyw),p1=toS(cxw+c,cyw+s);let dx=p1[0]-p0[0],dy=p1[1]-p0[1],n=Math.hypot(dx,dy)||1;
-  dx/=n;dy/=n;
-  const shift=Math.max(.65,1.1*z);
-  // 색채 보완: ① 광원색에 물체 고유색(LODC)을 22% 섞어 재질감 있는 림 ② 반대편에 하늘/지면 반사색(낮: 청백, 밤: 따뜻한 주홍)의 약한 보조 림
-  const hex=(c)=>'#'+c.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
-  const base=lqsBaseRgb(o.type),mix=lqsRimColor(base,rgb);
-  const color=hex(mix),night=WFX.night>.1,ph=wmod((G.time||0),240)/240;
-  const sky=night?[255,176,120]:(Math.abs(ph-.035)<.1||Math.abs(ph-.63)<.12?[150,170,255]:[150,196,255]);
-  const [sx,sy]=toS(cxw,cyw),phase=ph;
-  cx.save();
-  cx.globalAlpha=Math.min(.5,strength*2.4);
-  lqsBlit(glow,sx-dx*shift*.9,sy-dy*shift*.9-1.2*z,z,asset.flip,hex(sky));
-  cx.restore();
-  const maskX=sx+dx*shift+Math.sin(phase*Math.PI*2)*2*z;
-  const maskY=sy+dy*shift-2.4*z;
-  cx.save();cx.globalAlpha=Math.min(.94,strength*5.2);
-  lqsBlit(glow,maskX,maskY,z,asset.flip,color);
-  cx.restore();
+  const F=lqsFrame(),z=cam.z,[sx,sy]=toS(o.x+o.size/2,o.y+o.size/2);
+  lqsPair(F,o.type,(ox,oy,col)=>lqsBlit(glow,sx+ox,sy+oy,z,asset.flip,col));
 }
+// 덤불: SVG 스프라이트(73_svg-misc) 의 알파 실루엣으로 같은 림을 만든다
+const _lqsBush=drawBush;
+drawBush=function(x,y){
+  if(LQ.on&&!REC&&cam.z>=.55){
+    try{
+      const e=sprGetX('bush|'+G.biome+'|'+bushVar(x,y));
+      if(sprOk(e)){const glow=lqsGlowSprite(e);if(glow){const z=cam.z,[sx,sy]=toS(x+.5,y+.5);lqsPair(lqsFrame(),'bush',(ox,oy,col)=>lqsBlit(glow,sx+ox,sy+oy,z,false,col));}}
+    }catch(er){}
+  }
+  return _lqsBush(x,y);
+};
+const _lqsRender=render;
+render=function(){LQS.tick++;return _lqsRender.apply(this,arguments);};
 // GL 경로: 흰 실루엣 한 장을 Pixi tint 로 곱해 색을 입힌다(색이 시간에 따라 바뀌어도 캔버스를 새로 만들지 않는다).
 // 예전 경로(sprTinted)는 'color' 블렌드를 흰 바탕에 써서 색이 실제로는 입혀지지 않았고, 색 문자열마다 캔버스가 늘어났다.
 function lqsBlit(glow,sx,sy,z,flip,color){
@@ -81,7 +96,7 @@ function lqsRimColor(base,light){
   return c.map(v=>Math.max(0,Math.min(255,Math.round(v))));
 }
 function lqsBaseRgb(type){
-  const c=typeof LODC!=='undefined'&&LODC[type];const h=Array.isArray(c)?c[0]:c;
+  const c=LQS.base[type]||(typeof LODC!=='undefined'&&LODC[type]);const h=Array.isArray(c)?c[0]:c;
   if(typeof h!=='string'||!/^#[0-9a-f]{6}$/i.test(h))return null;
   return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 }

@@ -1,7 +1,7 @@
 // ================= 시간대·날씨 기반 SVG 실루엣 림 조명 =================
 // SVG 스프라이트의 알파 실루엣을 부드럽게 착색해 본체보다 먼저 같은 엔티티 레이어에 그린다.
 // 표면 위치를 추정해 칠하지 않으므로 지붕·벽 그림을 덮지 않는다.
-const LQS={glows:new WeakMap(),color:false};   // color: true 면 림에 광원색을 실제로 입힌다(기본 false = 지금까지 실제로 보이던 흰 림)
+const LQS={glows:new WeakMap(),color:true};   
 function lqsLighting(){
   const p=wmod((G.time||0),240)/240,ty=G.weather?.type||'clear';
   let angle=p*Math.PI*2-.72,rgb=[255,238,207],strength=.18;
@@ -44,7 +44,7 @@ function lqsDrawBehind(o){
   const shift=Math.max(.65,1.1*z);
   // 색채 보완: ① 광원색에 물체 고유색(LODC)을 22% 섞어 재질감 있는 림 ② 반대편에 하늘/지면 반사색(낮: 청백, 밤: 따뜻한 주홍)의 약한 보조 림
   const hex=(c)=>'#'+c.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
-  const base=lqsBaseRgb(o.type),mix=base?rgb.map((v,i)=>Math.round(v*.78+base[i]*.22)):rgb;
+  const base=lqsBaseRgb(o.type),mix=lqsRimColor(base,rgb);
   const color=hex(mix),night=WFX.night>.1,ph=wmod((G.time||0),240)/240;
   const sky=night?[255,176,120]:(Math.abs(ph-.035)<.1||Math.abs(ph-.63)<.12?[150,170,255]:[150,196,255]);
   const [sx,sy]=toS(cxw,cyw),phase=ph;
@@ -65,6 +65,20 @@ function lqsBlit(glow,sx,sy,z,flip,color){
   const b=sprBkt(z),k=z/b;let bm=sprRaster(glow,b);if(flip)bm=flipOf(bm);
   const dx=flip?sx-(glow.x+glow.w)*z:sx+glow.x*z,dy=sy+glow.y*z;
   GL.tint=LQS.color?parseInt(color.slice(1),16):null;cx.drawImage(bm,dx,dy,bm.width*k,bm.height*k);GL.tint=null;
+}
+// 림 색: 물체 고유색을 밝고 연하게(파스텔) 만든 색과 광원색을 섞고, 정오처럼 광원이 거의 흰색일 때도 최소 채도를 보장해 '하얀 테두리'가 되지 않게 한다.
+function lqsRimColor(base,light){
+  let c=light;
+  if(base){
+    const mx=Math.max(...base),mn=Math.min(...base),l=(mx+mn)/510,d=(mx-mn)/255,hl=base.map(v=>v/255);
+    const L=.8,k=(L-l)*.9;   // 밝기를 L 쪽으로 끌어올리되 색상 비율은 유지
+    const pas=base.map(v=>{const t=v/255+(Math.max(0,Math.min(1,v/255+k))-v/255);return Math.max(0,Math.min(255,(t*(1-.3)+.3*L)*255));});
+    const lsat=(Math.max(...light)-Math.min(...light))/255,w=.62-.3*Math.min(1,lsat*2.2);   // 광원이 이미 색을 띠면(노을·밤) 광원색 비중↑
+    c=light.map((v,i)=>v*(1-w)+pas[i]*w);
+  }
+  const m=(c[0]+c[1]+c[2])/3,ch=Math.max(...c)-Math.min(...c);
+  if(ch<44){const f=44/Math.max(ch,6);c=c.map(v=>m+(v-m)*Math.min(f,5));}   // 거의 회색이면 색기를 더한다
+  return c.map(v=>Math.max(0,Math.min(255,Math.round(v))));
 }
 function lqsBaseRgb(type){
   const c=typeof LODC!=='undefined'&&LODC[type];const h=Array.isArray(c)?c[0]:c;

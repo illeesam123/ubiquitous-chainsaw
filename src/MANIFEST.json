@@ -99,5 +99,6 @@
   "src/97_camp-fx.js",
   "src/98_vfx.js",
   "src/99_post.js",
-  "src/100_perf.js"
+  "src/100_perf.js",
+  "src/101_lightmap.js"
 ]

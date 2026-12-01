@@ -412,3 +412,6 @@ Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충
 - **그을음**: 폭발 자리에 서서히 사라지는 그을음 자국. Pixi RenderTexture + BlurFilter 로 변형 4장을 구워 캔버스 지면에 찍는다.
 - **후처리**(`localStorage['trench.post']='0'` 로 끔): 장면 전체를 GPU 로 올리지 않는다. 비·눈·안개는 GLSL 셰이더가 투명 오버레이만 입자 앱에서 같이 그리고(WebGL 컨텍스트 2개로 감소), 열기 아지랑이·충격파는 효과 주변 작은 사각형만 Canvas2D 로 처리, 색 보정(비·안개 탈색/패배 흑백/`post.pulse(a)` 번쩍임)은 합성 연산으로 처리한다.
 - **입자 해상도**: 입자·날씨 층은 기본 0.65배 해상도(`localStorage['trench.vfxres']` 0.25~1)로 그린다. 연기·불빛은 흐려서 티가 거의 안 나고 채움 연산이 크게 준다.
+
+## 야간 조명 (101_lightmap.js)
+광원마다 매 프레임 `createRadialGradient`를 만들던 `nightPass()`를, 색상별로 한 번 구워 둔 빛 스프라이트 `drawImage`로 교체했다. 광원 수가 늘어도 CPU 비용이 거의 늘지 않는다.

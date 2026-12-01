@@ -174,11 +174,12 @@ function vxTrails(dt){
   for(const v of G.vehicles||[])if(v.type==='drone'&&!v.dead&&v.alt!==0){const armed=typeof droneArmed==='function'&&droneArmed(v);vfx.trail(v,v.x,v.y,14+Math.sin((v.anim||0)*7)*2,armed?{col:[255,150,60],a:.55,len:10,add:true,w:.6}:{col:[230,230,224],a:.28,len:9,w:.5});}
   for(const [k,t] of VFX.trails){if(VFX.tick-t.seen>1){t.pts.shift();if(t.pts.length<2){if(t.rope){t.rope.destroy();}VFX.trails.delete(k);}}}
 }
-function vxDrawTrails(){
+function vxDrawTrails(S){
   const z=cam.z;let any=false;
   for(const [k,t] of VFX.trails){
     if(t.pts.length<2){if(t.rope)t.rope.visible=false;continue;}
     if(!t.rope){const pts=[];for(let i=0;i<TRL_N;i++)pts.push(new PIXI.Point(0,0));t.rp=pts;t.rope=new PIXI.MeshRope({texture:VFX.ttex,points:pts,textureScale:0});(t.o.add?VFX.ra:VFX.rn).addChild(t.rope);}
+    {const par=S?(t.o.add?S.ra:S.rn):(t.o.add?VFX.ra:VFX.rn);if(t.rope.parent!==par)par.addChild(t.rope);}
     const r=t.rope,n=t.pts.length;r.visible=true;
     for(let i=0;i<TRL_N;i++){const q=t.pts[Math.max(0,Math.min(n-1,i-(TRL_N-n)))],[sx,sy]=toS(q.x,q.y);t.rp[i].x=sx;t.rp[i].y=sy-q.h*z;}
     const c=t.o.col||[255,255,255];r.tint=(c[0]<<16)|(c[1]<<8)|c[2];r.alpha=t.o.a||.4;r.scale.set(1);any=true;
@@ -221,6 +222,7 @@ function vxDraw(layer){
   layer=layer||'air';
   const z=cam.z,P=VFX.P;let n=0;
   if(layer==='ground')vxDrawScorch();
+  if(GL.sceneOn&&VFX.ready&&typeof vxSceneFill==='function'){VFX.stat.n=vxSceneFill(layer);return;}
   if(VFX.ready){
     const ap=VFX.app,rs=(DPR||1)*VFX.res;if(ap.renderer.width!==W||ap.renderer.height!==H||Math.abs(ap.renderer.resolution-rs)>.001){try{ap.renderer.resize(W,H,rs);}catch(e){ap.renderer.resize(W,H);}}
     VFX.cn.removeParticles();VFX.ca.removeParticles();VFX.cs.removeParticles();
@@ -292,5 +294,5 @@ function vxCol(c,k){
 };}
 {const _sw=stepWorld;stepWorld=function(dt){const r=_sw(dt);try{vxStep(dt);}catch(e){console.error('VFX 오류',e);}return r;};}
 {const _dg=drawWeatherGround;drawWeatherGround=function(){const r=_dg.apply(this,arguments);try{vxDraw('ground');}catch(e){console.error('VFX 지면층 오류',e);}return r;};}
-{const _dw=drawWeatherOverlay;drawWeatherOverlay=function(){try{vxDraw('air');}catch(e){console.error('VFX 그리기 오류',e);}return _dw.apply(this,arguments);};}
+{const _dw=drawWeatherOverlay;drawWeatherOverlay=function(){if(VFX.airDone)VFX.airDone=false;else try{vxDraw('air');}catch(e){console.error('VFX 그리기 오류',e);}return _dw.apply(this,arguments);};}
 // 시뮬레이션이 멈춘 동안(일시정지·준비)에도 입자는 천천히 흘러가게 하진 않는다. 설정에서 끄고 켜기: localStorage 'trench.vfx'

@@ -265,6 +265,7 @@ function render(){
   if(G.drops)for(const c of G.drops)if(c.x>=x0-1&&c.x<=x1+2&&c.y>=y0-1&&c.y<=y1+2)list.push({d:VD(c.x,c.y)+.2,civ:c});
   for(const f of G.flags)list.push({d:VD(f.x+.5,f.y+.5)+.2,f});
   list.sort((a,b)=>a.d-b.d);
+  if(GL.sceneOn){try{vxDraw('air');VFX.airDone=true;}catch(e){console.error('VFX 장면 오류',e);}}
   sceneMidEnd();
   const glOn=glBegin();if(!glOn)sceneFlush();
   try{

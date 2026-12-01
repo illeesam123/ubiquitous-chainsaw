@@ -19,6 +19,7 @@ const GL={on:true,ready:false,fail:'',app:null,cv:null,pool:[],n:0,pages:[],ents
     const app=new PIXI.Application();
     await app.init({canvas:GL.cv,width:Math.max(1,W||800),height:Math.max(1,H||600),resolution:DPR||1,autoDensity:false,backgroundAlpha:0,antialias:false,preference:'webgl',autoStart:false,sharedTicker:false,powerPreference:'high-performance'});
     try{app.ticker.stop();}catch(e){}
+    GL.ent=new PIXI.Container();app.stage.addChild(GL.ent);
     GL.app=app;GL.mat=new PIXI.Matrix();GL.vcv=document.createElement('canvas');GL.v=GL.vcv.getContext('2d');
     GL.ready=true;glSync();
   }catch(e){GL.fail=String(e&&e.message||e);console.warn('[GL] 사용 불가 → Canvas 경로:',GL.fail);glSync();}
@@ -86,7 +87,7 @@ function glSprite(src,sx,sy,sw,sh,dx,dy,dw,dh){
   sw=Math.max(1,Math.min(e.w-sx,Math.round(sw)));sh=Math.max(1,Math.min(e.h-sy,Math.round(sh)));
   const tex=glTex(e,sx,sy,sw,sh);
   let sp=GL.pool[GL.n];
-  if(!sp){sp=new PIXI.Sprite(tex);GL.app.stage.addChild(sp);GL.pool.push(sp);}
+  if(!sp){sp=new PIXI.Sprite(tex);GL.ent.addChild(sp);GL.pool.push(sp);}
   GL.n++;sp.texture=tex;sp.visible=true;sp.alpha=GL.alpha;
   const kx=dw/sw,ky=dh/sh;
   sp.setFromMatrix(GL.mat.set(M[0]*kx,M[1]*kx,M[2]*ky,M[3]*ky,M[0]*dx+M[2]*dy+M[4],M[1]*dx+M[3]*dy+M[5]));

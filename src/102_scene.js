@@ -7,11 +7,13 @@ function sceneInit(){
   if(!GL.gnd){GL.gnd=new PIXI.Container();GL.gpool=[];}
   if(!S.trn){S.trn=new PIXI.Container();}
   if(!S.mid){S.mid=document.createElement('canvas');S.mctx=S.mid.getContext('2d');S.tex=PIXI.Texture.from(S.mid);S.tex.source.scaleMode='nearest';S.spr=new PIXI.Sprite(S.tex);}
-  if(!S.attached){st.addChildAt(GL.gnd,0);st.addChildAt(S.trn,1);st.addChildAt(S.spr,2);S.attached=true;}
+  if(VFX.ready&&!S.sets)vxSetsMk();
+  if(!S.attached){st.addChildAt(GL.gnd,0);st.addChildAt(S.trn,1);st.addChildAt(S.spr,2);if(S.sets){st.addChildAt(S.sets.ground.root,3);st.addChild(S.sets.air.root);}S.attached=true;}
 }
 function sceneDetach(){
   const S=GL.sc;if(!S.attached)return;
-  const st=GL.app.stage;try{st.removeChild(GL.gnd);st.removeChild(S.trn);st.removeChild(S.spr);}catch(e){}S.attached=false;
+  const st=GL.app.stage;try{st.removeChild(GL.gnd);st.removeChild(S.trn);st.removeChild(S.spr);if(S.sets){st.removeChild(S.sets.ground.root);st.removeChild(S.sets.air.root);}}catch(e){}
+  if(VFX.wx&&VFX.wx.sp.parent!==VFX.rn)VFX.rn.addChildAt(VFX.wx.sp,0);S.attached=false;
 }
 function sceneBegin(){
   if(!GL.scene||!GL.ready||!GL.on||GL.active){if(!GL.scene)sceneDetach();return false;}
@@ -21,6 +23,7 @@ function sceneBegin(){
     if(S.mid.width!==pw||S.mid.height!==ph){S.mid.width=pw;S.mid.height=ph;S.tex.source.resize(pw,ph);}
     else{S.mctx.setTransform(1,0,0,1,0,0);S.mctx.clearRect(0,0,pw,ph);}
     S.mctx.setTransform(DPR,0,0,DPR,0,0);S.tn=0;
+    if(S.sets){S.sets.ground.root.visible=false;S.sets.air.root.visible=false;}
     S.cx=cx;cx=S.mctx;GL.sceneOn=true;return true;
   }catch(e){GL.fail=String(e&&e.message||e);GL.scene=false;GL.sceneOn=false;console.error('[scene] 시작 실패:',e);return false;}
 }
@@ -47,3 +50,39 @@ render=function(){
   try{return _scRender.apply(this,arguments);}
   finally{if(GL.sceneOn){if(GL.sc.cx){cx=GL.sc.cx;GL.sc.cx=null;}if(!GL.active)GL.sceneOn=false;}}
 };
+
+// ---- 입자·날씨·블룸을 같은 스테이지로: 층(ground/air)마다 컨테이너 한 벌씩 ----
+// 지면은 장면 안에서 불투명하므로 가산/스크린 혼합이 그대로 맞는다(예전엔 투명 캔버스에 그려 2D 로 합성했다).
+function vxSetMk(){
+  const root=new PIXI.Container(),pc=(b)=>{const c=new PIXI.ParticleContainer({dynamicProperties:{position:true,scale:true,rotation:true,color:true}});c.blendMode=b;return c;};
+  const rn=new PIXI.Container(),ra=new PIXI.Container(),cn=pc('normal'),ca=pc('add'),cb=pc('add'),cs=pc('screen');
+  const bw=new PIXI.Container();bw.blendMode='add';bw.alpha=.7;bw.addChild(cb);
+  try{bw.filters=[new PIXI.BlurFilter({strength:7,quality:2})];}catch(e){}
+  rn.blendMode='normal';ra.blendMode='add';
+  root.addChild(rn,cn,ra,ca,bw,cs);root.visible=false;
+  return {root,rn,cn,ra,ca,cb,bw,cs};
+}
+function vxSetsMk(){GL.sc.sets={ground:vxSetMk(),air:vxSetMk()};}
+function vxSceneFill(layer){
+  const S=GL.sc.sets;if(!S)return 0;const T=S[layer==='ground'?'ground':'air'],z=cam.z;let n=0;
+  T.cn.removeParticles();T.ca.removeParticles();T.cb.removeParticles();T.cs.removeParticles();
+  const bl=VFX.bloomOn&&VFX.bloom;
+  for(const p of VFX.P){
+    const pr=p.pr;if((pr.layer||'air')!==layer)continue;
+    const [sx,sy]=toS(p.x,p.y),k=p.t/p.life,sz=(p.z0+(p.z1-p.z0)*k)*z/64,px=sx+p.dx*z,py=sy+(p.dy-p.h)*z,m=sz*64;
+    if(px<-m||px>W+m||py<-m||py>H+m)continue;
+    let q=p.pp;if(!q)q=p.pp=new PIXI.Particle({texture:VFX.tex[pr.tex],anchorX:.5,anchorY:.5});
+    const c=vxCol(p.cols,k),al=p.a*(k<.1?k/.1:1)*Math.pow(1-k,pr.k||1),rot=(pr.iso||pr.norot)?0:p.rot,sy2=pr.iso?sz*.5:sz;
+    q.x=px;q.y=py;q.scaleX=sz;q.scaleY=sy2;q.rotation=rot;q.tint=c;q.alpha=al;
+    if(pr.blend==='screen')T.cs.addParticle(q);
+    else if(pr.add){T.ca.addParticle(q);
+      if(bl){let b=p.pb;if(!b)b=p.pb=new PIXI.Particle({texture:VFX.tex[pr.tex],anchorX:.5,anchorY:.5});b.x=px;b.y=py;b.scaleX=sz;b.scaleY=sy2;b.rotation=rot;b.tint=c;b.alpha=al;T.cb.addParticle(b);}}
+    else T.cn.addParticle(q);
+    n++;
+  }
+  const tr=layer==='air'?vxDrawTrails(T):false;let wxa=false;
+  if(layer==='air'&&VFX.wx){const sp=VFX.wx.sp;if(sp.parent!==T.rn)T.rn.addChildAt(sp,0);wxa=wxUpdate(VFX.wx);try{VFX.wx.f.resolution=.5;}catch(e){}}
+  for(const c of [T.cn,T.ca,T.cb,T.cs])c.update&&c.update();
+  T.bw.visible=!!bl;T.root.visible=!!(n||tr||wxa);
+  return n;
+}

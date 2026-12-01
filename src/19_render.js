@@ -202,11 +202,15 @@ function drawGround(x0,y0,x1,y1){
   const zb=CHB.find(q=>q>=cam.z-.001);
   if(zb!==undefined&&cam.z>=.4){
     {const ba=Math.floor(y0/CHK),bb=Math.floor(y1/CHK),aa=Math.floor(x0/CHK),ab=Math.floor(x1/CHK);
+    const gg=glGroundBegin(),keep=[];
     forTiles(aa,ba,ab+1,bb+1,(a,b)=>{
       if(a*CHK>=G.w||b*CHK>=G.h)return;
       const c=chunkGet(a,b,zb),k=cam.z/zb;
-      cx.drawImage(c.cv,cam.x+c.ox*cam.z,cam.y+c.oy*cam.z,c.cv.width*k,c.cv.height*k);
-    });}
+      if(gg)keep.push([c,cam.x+c.ox*cam.z,cam.y+c.oy*cam.z,c.cv.width*k,c.cv.height*k]);
+      else cx.drawImage(c.cv,cam.x+c.ox*cam.z,cam.y+c.oy*cam.z,c.cv.width*k,c.cv.height*k);
+    });
+    if(gg){for(const q of keep)glGroundChunk(q[0],q[1],q[2],q[3],q[4]);
+      if(!glGroundEnd())for(const q of keep)cx.drawImage(q[0].cv,q[1],q[2],q[3],q[4]);}}
     if(cam.z>=.8)for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){const i=y*w+x;if(G.tt[i]===2||G.tt[i]===4)waterQueue(x,y,i);}}
   }else{
     forTiles(x0,y0,x1+1,y1+1,(x,y)=>{const i=y*w+x;paintBase(x,y,i,w);if(cam.z>=.8&&(G.tt[i]===2||G.tt[i]===4))waterQueue(x,y,i);});

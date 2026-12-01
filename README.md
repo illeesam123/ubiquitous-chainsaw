@@ -415,3 +415,6 @@ Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충
 
 ## 야간 조명 (101_lightmap.js)
 광원마다 매 프레임 `createRadialGradient`를 만들던 `nightPass()`를, 색상별로 한 번 구워 둔 빛 스프라이트 `drawImage`로 교체했다. 광원 수가 늘어도 CPU 비용이 거의 늘지 않는다.
+
+## 지면 청크 GL 합성 (49_pixi.js, 5단계 1차)
+지면 청크 비트맵을 Canvas2D `drawImage` 여러 번 대신 Pixi 스프라이트로 올려(청크 서명이 바뀔 때만 텍스처 재업로드) 렌더 1회 + 캔버스 복사 1회로 그린다. 물·눈·참호 등 벡터 층과 엔티티 층은 그대로이며, GL 실패 시 기존 경로로 자동 복귀한다. `__GL.gstat`에서 청크 수/업로드 수 확인.

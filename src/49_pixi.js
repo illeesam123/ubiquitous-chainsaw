@@ -200,3 +200,34 @@ drawCiv=function(c){
   if(c.hp<c.max)hpBar(sx,sy-30*z,22*z,Math.max(0,c.hp/c.max),'#d0583f');
 };
 window.__GL=GL;
+
+// ---- 지면 청크: 한 장짜리 Canvas2D drawImage 여러 번 대신 Pixi 스프라이트로 한 번에 ----
+// 청크 비트맵(chunkGet)은 그대로 쓰고, 그 캔버스를 텍스처로 올려(변경 시에만 재업로드) 별도 컨테이너에 배치 → 렌더 1회 → drawImage 1회.
+GL.gnd=null;GL.gn=0;GL.gtex=new WeakMap();GL.gstat={chunks:0,uploads:0};
+function glGroundBegin(){
+  if(!GL.ready||!GL.on||GL.active)return false;
+  try{
+    glResize();
+    if(!GL.gnd){GL.gnd=new PIXI.Container();GL.gpool=[];}
+    GL.gn=0;GL.gstat.chunks=0;GL.gstat.uploads=0;return true;
+  }catch(e){GL.on=false;GL.fail=String(e&&e.message||e);return false;}
+}
+function glGroundChunk(c,x,y,w,h){
+  let t=GL.gtex.get(c.cv);
+  if(!t||t.sig!==c.sig||t.w!==c.cv.width||t.h!==c.cv.height){
+    if(t){try{t.tex.destroy(true);}catch(e){}}
+    const tex=PIXI.Texture.from(c.cv);tex.source.scaleMode='linear';
+    t={tex,sig:c.sig,w:c.cv.width,h:c.cv.height};GL.gtex.set(c.cv,t);GL.gstat.uploads++;
+  }
+  let sp=GL.gpool[GL.gn];
+  if(!sp){sp=new PIXI.Sprite(t.tex);GL.gnd.addChild(sp);GL.gpool.push(sp);}
+  GL.gn++;sp.texture=t.tex;sp.visible=true;sp.position.set(x,y);sp.width=w;sp.height=h;GL.gstat.chunks++;
+}
+function glGroundEnd(){
+  try{
+    for(let i=GL.gn;i<GL.gpool.length;i++){if(!GL.gpool[i].visible)break;GL.gpool[i].visible=false;}
+    GL.app.renderer.render({container:GL.gnd});
+    cx.drawImage(GL.cv,0,0,W,H);
+    return true;
+  }catch(e){GL.fail=String(e&&e.message||e);GL.on=false;console.error('[GL] 지면 그리기 실패 → Canvas 경로:',e);return false;}
+}

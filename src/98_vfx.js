@@ -9,8 +9,8 @@
 //   vfx.add('myPreset', {...})                  새 프리셋 등록(아래 PRESETS 참고)
 // 프리셋 필드: tex(puff|smoke|flame|spark|ring|flash) add(가산혼합) life[a,b] sp[a,b](옆으로 px/s) up[a,b](위로 px/s) grav drag
 //   layer('ground'=유닛 아래, 기본 'air'=위) blend('screen'|add) norot(회전 안 함) s0 s1(크기 px) a(최대 투명도) k(페이드 지수) cols[3색:시작·중간·끝] rot spin iso(바닥에 눕힘) jit(위치 흩뿌림 px) combo[[프리셋,개수],…]
-const VFX={on:true,max:1600,P:[],srcs:new Map(),timed:[],ready:false,fail:'',app:null,g:null,lastSpawn:0,stat:{n:0}};
-try{if(localStorage.getItem('trench.vfx')==='0')VFX.on=false;}catch(e){}
+const VFX={on:true,res:.65,max:1600,P:[],srcs:new Map(),timed:[],ready:false,fail:'',app:null,g:null,lastSpawn:0,stat:{n:0}};
+try{if(localStorage.getItem('trench.vfx')==='0')VFX.on=false;const r=parseFloat(localStorage.getItem('trench.vfxres'));if(r>=.25&&r<=1)VFX.res=r;}catch(e){}   // 입자 층 해상도 배율(기본 .65): 연기·불빛은 흐려서 낮춰도 티가 안 나고 GPU 채움 연산이 크게 준다
 const _C=(r,g,b)=>[r,g,b];
 const PRESETS={
   fire:      {tex:'flame',add:true,norot:true,life:[.35,.7],sp:[0,4],up:[24,44],s0:17,s1:4,a:.95,k:1.2,cols:[_C(255,205,100),_C(255,120,35),_C(170,45,18)],jit:3},
@@ -76,7 +76,7 @@ function vxAtlas(){
     if(typeof PIXI==='undefined'||!PIXI.ParticleContainer||!PIXI.Particle)throw new Error('Pixi 입자 컨테이너 없음');
     const t=document.createElement('canvas'),gl=t.getContext('webgl2')||t.getContext('webgl');if(!gl)throw new Error('WebGL 없음');
     const app=new PIXI.Application();
-    await app.init({width:Math.max(1,W||800),height:Math.max(1,H||600),resolution:DPR||1,autoDensity:false,backgroundAlpha:0,antialias:false,preference:'webgl',autoStart:false,sharedTicker:false});
+    await app.init({width:Math.max(1,W||800),height:Math.max(1,H||600),resolution:(DPR||1)*VFX.res,autoDensity:false,backgroundAlpha:0,antialias:false,preference:'webgl',autoStart:false,sharedTicker:false});
     try{app.ticker.stop();}catch(e){}
     VFX.atlas=vxAtlas();const base=PIXI.Texture.from(VFX.atlas);base.source.scaleMode='linear';
     VFX.tex={};for(const k in VX_CELL){const i=VX_CELL[k];VFX.tex[k]=new PIXI.Texture({source:base.source,frame:new PIXI.Rectangle((i%4)*64,((i/4)|0)*64,64,64)});}
@@ -89,6 +89,7 @@ function vxAtlas(){
       g.globalCompositeOperation='destination-in';const gy=g.createLinearGradient(0,0,0,12);gy.addColorStop(0,'rgba(0,0,0,0)');gy.addColorStop(.5,'rgba(0,0,0,1)');gy.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gy;g.fillRect(0,0,64,12);
       VFX.ttex=PIXI.Texture.from(t);}
     vxBakeScorch(app);
+    VFX.wx=(typeof wxInit==='function')?wxInit(app,VFX.rn):null;   // 날씨 셰이더 오버레이(99_post.js): 같은 앱·같은 패스에서 그린다
     VFX.app=app;VFX.ready=true;
   }catch(e){VFX.fail=String(e&&e.message||e);VFX.atlas=VFX.atlas||vxAtlas();console.warn('[VFX] Pixi 사용 불가 → Canvas 경로:',VFX.fail);}
 })();
@@ -219,7 +220,7 @@ function vxDraw(layer){
   const z=cam.z,P=VFX.P;let n=0;
   if(layer==='ground')vxDrawScorch();
   if(VFX.ready){
-    const ap=VFX.app;if(ap.renderer.width!==W||ap.renderer.height!==H||ap.renderer.resolution!==(DPR||1)){try{ap.renderer.resize(W,H,DPR||1);}catch(e){ap.renderer.resize(W,H);}}
+    const ap=VFX.app,rs=(DPR||1)*VFX.res;if(ap.renderer.width!==W||ap.renderer.height!==H||Math.abs(ap.renderer.resolution-rs)>.001){try{ap.renderer.resize(W,H,rs);}catch(e){ap.renderer.resize(W,H);}}
     VFX.cn.removeParticles();VFX.ca.removeParticles();VFX.cs.removeParticles();
     const cnt=[0,0,0];
     for(const p of P){
@@ -232,13 +233,13 @@ function vxDraw(layer){
       q.x=px;q.y=py;q.scaleX=sz;q.scaleY=pr.iso?sz*.5:sz;q.rotation=(pr.iso||pr.norot)?0:p.rot;q.tint=c;q.alpha=al;
       const bi=pr.blend==='screen'?2:pr.add?1:0;(bi===2?VFX.cs:bi===1?VFX.ca:VFX.cn).addParticle(q);cnt[bi]++;n++;
     }
-    const tr=layer==='air'?vxDrawTrails():false;
-    if(n||tr){
+    const tr=layer==='air'?vxDrawTrails():false,wxa=layer==='air'&&VFX.wx&&wxUpdate(VFX.wx);
+    if(n||tr||wxa){
       VFX.cn.update&&VFX.cn.update();VFX.ca.update&&VFX.ca.update();VFX.cs.update&&VFX.cs.update();
       const passes=[[VFX.cn,VFX.rn,'source-over',cnt[0]],[VFX.ca,VFX.ra,'lighter',cnt[1]],[VFX.cs,null,'screen',cnt[2]]],sv=cx.globalCompositeOperation;
       for(const [a,b,op,c] of passes){
-        const hasT=b&&tr&&b.children.some(r=>r.visible);if(!c&&!hasT)continue;
-        for(const q of [VFX.cn,VFX.ca,VFX.cs,VFX.rn,VFX.ra])q.visible=false;a.visible=true;if(b)b.visible=true;
+        const hasT=!!b&&(tr||wxa)&&b.children.some(r=>r.visible);if(!c&&!hasT)continue;
+        for(const q of [VFX.cn,VFX.ca,VFX.cs,VFX.rn,VFX.ra])q.visible=false;a.visible=true;if(b)b.visible=hasT;
         ap.renderer.render({container:ap.stage});cx.globalCompositeOperation=op;cx.drawImage(ap.canvas,0,0,W,H);
       }
       cx.globalCompositeOperation=sv;for(const q of [VFX.cn,VFX.ca,VFX.cs,VFX.rn,VFX.ra])q.visible=true;

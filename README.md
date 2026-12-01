@@ -410,4 +410,5 @@ Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충
 - **혼합 모드**: 불빛·충격파는 `blend:'screen'`, 불꽃·불씨는 `add`, 연기는 일반. 입자 컨테이너가 모드별로 따로 렌더된다.
 - **꼬리 줄(MeshRope)**: `vfx.trail(key,x,y,h,{col,a,len,add})` — 포탄·드론(화염병 드론은 주황 가산) 궤적.
 - **그을음**: 폭발 자리에 서서히 사라지는 그을음 자국. Pixi RenderTexture + BlurFilter 로 변형 4장을 구워 캔버스 지면에 찍는다.
-- **후처리 패스**(필요할 때만 실행, `localStorage['trench.post']='0'` 로 끔): 불 위 열기 아지랑이·폭발 충격파(DisplacementFilter), 비·눈·안개 GLSL 셰이더(옛 캔버스 층 대체), 비·안개 탈색/패배 흑백/큰 폭발 번쩍임(ColorMatrixFilter, `post.pulse(a)`).
+- **후처리**(`localStorage['trench.post']='0'` 로 끔): 장면 전체를 GPU 로 올리지 않는다. 비·눈·안개는 GLSL 셰이더가 투명 오버레이만 입자 앱에서 같이 그리고(WebGL 컨텍스트 2개로 감소), 열기 아지랑이·충격파는 효과 주변 작은 사각형만 Canvas2D 로 처리, 색 보정(비·안개 탈색/패배 흑백/`post.pulse(a)` 번쩍임)은 합성 연산으로 처리한다.
+- **입자 해상도**: 입자·날씨 층은 기본 0.65배 해상도(`localStorage['trench.vfxres']` 0.25~1)로 그린다. 연기·불빛은 흐려서 티가 거의 안 나고 채움 연산이 크게 준다.

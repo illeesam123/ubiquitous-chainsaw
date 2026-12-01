@@ -1,15 +1,15 @@
-// ================= 후처리 패스 (Pixi 필터) =================
-// 완성된 게임 화면(캔버스)을 Pixi 텍스처로 올려 필터를 거친 뒤 다시 덮어쓴다. 필요할 때만 돈다(효과가 없으면 비용 0).
-//  1) 열기 아지랑이: 불(VFX.heat) 위로 화면이 일렁인다 / 폭발 충격파: 퍼져 나가는 고리 모양 왜곡 (DisplacementFilter)
-//  2) 날씨 셰이더(GLSL): 비·눈·안개를 GPU 에서 한 번에 그린다 (옛 캔버스 비/눈/안개 층 대체)
-//  3) 색 보정(ColorMatrixFilter): 비·안개 탈색, 패배 흑백, 큰 폭발 번쩍임(post.pulse)
+// ================= 후처리: 장면 업로드 없는 가벼운 방식 =================
+// 예전엔 완성된 화면을 매 프레임 통째로 Pixi 텍스처로 올려 필터를 걸었다(전체 화면 업로드 + 별도 WebGL 컨텍스트).
+// 지금은:
+//  1) 날씨(비·눈·안개): GLSL 셰이더가 '투명 오버레이'만 그린다 — 장면을 읽지 않으므로 업로드가 없고, 입자와 같은 앱/패스에서 반 해상도로 그린다.
+//  2) 열기 아지랑이·폭발 충격파: 효과 주변의 작은 사각형만 잘라 Canvas2D 로 일렁이게/볼록하게 그린다.
+//  3) 색 보정: Canvas2D 합성(saturation/lighter)으로 처리 — GPU 필터 패스 없음.
 // 끄기: localStorage['trench.post']='0'
-const POST={on:true,ready:false,fail:'',dm:null,pulse:0,act:false};
+const POST={on:true,fail:'',pulse:0,tmp:null};
 try{if(localStorage.getItem('trench.post')==='0')POST.on=false;}catch(e){}
 const post={pulse(a){POST.pulse=Math.max(POST.pulse,a);}};
 const POST_FRAG=`precision highp float;
 in vec2 vTextureCoord;out vec4 finalColor;
-uniform sampler2D uTexture;
 uniform vec4 uInputSize;
 uniform float uTime;uniform float uRain;uniform float uSnow;uniform float uFog;uniform float uWind;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -23,106 +23,90 @@ float snowL(vec2 uv,float t,float sc,float sp){
   uv.x+=sin(uv.y*6.0+t*0.7)*0.02+t*0.01*uWind;vec2 g=vec2(uv.x*sc,uv.y*sc*0.6-t*sp);vec2 id=floor(g),f=fract(g)-0.5;
   vec2 o=vec2(h21(id)-0.5,h21(id+3.1)-0.5)*0.5;float r=0.07+0.06*h21(id+9.7);
   return step(0.55,h21(id+1.7))*smoothstep(r,r*0.35,length(f-o));}
+vec4 over(vec4 top,vec4 bot){return top+bot*(1.0-top.a);}   // 미리 곱한 알파
 void main(){
-  vec4 c=texture(uTexture,vTextureCoord);
-  float asp=uInputSize.x/uInputSize.y;vec2 uv=vec2(vTextureCoord.x*asp,vTextureCoord.y);
-  if(uRain>0.01){
-    float r=rainL(uv,uTime,0.28,2.4,90.0)*0.55+rainL(uv+0.37,uTime,0.3,1.8,60.0)*0.4+rainL(uv+0.71,uTime,0.32,1.3,38.0)*0.3;
-    c.rgb=mix(c.rgb,vec3(0.80,0.86,0.94),clamp(r,0.0,1.0)*0.5*uRain);}
-  if(uSnow>0.01){
-    float s=snowL(uv,uTime,38.0,0.25)+snowL(uv+0.5,uTime,24.0,0.18)*0.9+snowL(uv+0.9,uTime,14.0,0.12);
-    c.rgb=mix(c.rgb,vec3(0.97,0.98,1.0),clamp(s,0.0,1.0)*0.85*uSnow);}
+  float asp=uInputSize.x/uInputSize.y;vec2 uv=vec2(vTextureCoord.x*asp,vTextureCoord.y);vec4 o=vec4(0.0);
   if(uFog>0.01){
     float f=fbm(uv*2.2+vec2(uTime*0.02,uTime*0.008))*0.65+fbm(uv*5.0-vec2(uTime*0.03,0.0))*0.35;
-    c.rgb=mix(c.rgb,vec3(0.78,0.80,0.79),clamp(0.18+f*0.5,0.0,0.75)*uFog);}
-  finalColor=c;
+    float a=clamp(0.18+f*0.5,0.0,0.75)*uFog;o=over(vec4(vec3(0.78,0.80,0.79)*a,a),o);}
+  if(uRain>0.01){
+    float r=rainL(uv,uTime,0.28,2.4,90.0)*0.55+rainL(uv+0.37,uTime,0.3,1.8,60.0)*0.4+rainL(uv+0.71,uTime,0.32,1.3,38.0)*0.3;
+    float a=clamp(r,0.0,1.0)*0.5*uRain;o=over(vec4(vec3(0.80,0.86,0.94)*a,a),o);}
+  if(uSnow>0.01){
+    float s=snowL(uv,uTime,38.0,0.25)+snowL(uv+0.5,uTime,24.0,0.18)*0.9+snowL(uv+0.9,uTime,14.0,0.12);
+    float a=clamp(s,0.0,1.0)*0.85*uSnow;o=over(vec4(vec3(0.97,0.98,1.0)*a,a),o);}
+  finalColor=o;
 }`;
-(async function(){
+// 입자 앱(98_vfx.js)이 초기화될 때 호출 → 날씨 오버레이 스프라이트를 normal 그룹에 붙인다
+function wxInit(app,group){
   try{
-    if(typeof PIXI==='undefined'||!PIXI.Filter||!PIXI.DisplacementFilter||!PIXI.ColorMatrixFilter||!PIXI.GlProgram)throw new Error('Pixi 필터 없음');
-    const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))throw new Error('WebGL 없음');
-    const app=new PIXI.Application();
-    await app.init({width:Math.max(1,W||800),height:Math.max(1,H||600),resolution:DPR||1,autoDensity:false,backgroundAlpha:0,antialias:false,preference:'webgl',autoStart:false,sharedTicker:false});
-    try{app.ticker.stop();}catch(e){}
-    POST.app=app;
-    POST.dm=document.createElement('canvas');POST.dmx=POST.dm.getContext('2d');
-    POST.fw=new PIXI.Filter({glProgram:PIXI.GlProgram.from({vertex:PIXI.defaultFilterVert,fragment:POST_FRAG,name:'trench-weather'}),
+    if(!POST.on||!PIXI.Filter||!PIXI.GlProgram)return null;
+    const f=new PIXI.Filter({glProgram:PIXI.GlProgram.from({vertex:PIXI.defaultFilterVert,fragment:POST_FRAG,name:'trench-weather'}),
       resources:{wu:{uTime:{value:0,type:'f32'},uRain:{value:0,type:'f32'},uSnow:{value:0,type:'f32'},uFog:{value:0,type:'f32'},uWind:{value:0,type:'f32'}}}});
-    POST.fc=new PIXI.ColorMatrixFilter();
-    POST.ready=true;
-  }catch(e){POST.fail=String(e&&e.message||e);console.warn('[POST] 후처리 사용 불가:',POST.fail);}
-})();
-function postEnsure(){
-  const ap=POST.app;
-  if(ap.renderer.width!==W||ap.renderer.height!==H||ap.renderer.resolution!==(DPR||1)){try{ap.renderer.resize(W,H,DPR||1);}catch(e){ap.renderer.resize(W,H);}}
-  if(!POST.tex||POST.tw!==cv.width||POST.th!==cv.height){
-    if(POST.spr){ap.stage.removeChild(POST.spr);POST.spr.destroy();}
-    POST.tex=PIXI.Texture.from(cv);POST.tex.source.autoGenerateMipmaps=false;POST.tw=cv.width;POST.th=cv.height;
-    POST.spr=new PIXI.Sprite(POST.tex);ap.stage.addChild(POST.spr);
-    POST.dtex&&POST.dtex.destroy&&POST.dtex.destroy();
-    const qw=Math.max(8,Math.ceil(W/4)),qh=Math.max(8,Math.ceil(H/4));POST.dm.width=qw;POST.dm.height=qh;POST.dimg=POST.dmx.createImageData(qw,qh);POST.d32=new Uint32Array(POST.dimg.data.buffer);
-    POST.dtex=PIXI.Texture.from(POST.dm);
-    if(POST.dsp){ap.stage.removeChild(POST.dsp);POST.dsp.destroy();}
-    POST.dsp=new PIXI.Sprite(POST.dtex);POST.dsp.renderable=false;ap.stage.addChild(POST.dsp);
-    POST.fd=new PIXI.DisplacementFilter({sprite:POST.dsp,scale:{x:30,y:30}});
-  }
-  POST.spr.width=W;POST.spr.height=H;POST.dsp.scale.set(W/POST.dm.width,H/POST.dm.height);
+    const sp=new PIXI.Sprite(PIXI.Texture.WHITE);sp.filters=[f];sp.visible=false;group.addChildAt(sp,0);
+    return {sp,f};
+  }catch(e){POST.fail=String(e&&e.message||e);console.warn('[POST] 날씨 셰이더 사용 불가:',POST.fail);return null;}
 }
-// 변위 지도: 회색(128,128)=이동 없음. 불 위로 아지랑이 파동, 폭발 충격파는 바깥으로 미는 고리
-function postDispMap(heat,shock){
-  const qw=POST.dm.width,qh=POST.dm.height,d=POST.d32,z=cam.z,T=(WFX&&WFX.t)||G.time||0;
-  d.fill(0xFF808080);
-  const px=(x,y,rr,gg)=>{if(x<0||y<0||x>=qw||y>=qh)return;d[y*qw+x]=0xFF000000|((128+gg)<<8)|(128+rr)|(128<<16)&0xFF0000;};
+function wxUpdate(w){
+  const F=WFX,on=POST.on&&((F.rain||0)>.02||(F.snow||0)>.02||(F.fog||0)>.02);
+  w.sp.visible=on;if(!on)return false;
+  w.sp.width=W;w.sp.height=H;
+  const u=w.f.resources.wu.uniforms;u.uTime=F.t||0;u.uRain=F.rain||0;u.uSnow=F.snow||0;u.uFog=F.fog||0;u.uWind=.4;
+  return true;
+}
+// ---- 열기 아지랑이 / 충격파: 작은 사각형만 Canvas2D 로 ----
+function postTmp(w,h){
+  let t=POST.tmp;if(!t){t=POST.tmp=document.createElement('canvas');POST.tx=t.getContext('2d');}
+  if(t.width<w||t.height<h){t.width=Math.max(t.width,w);t.height=Math.max(t.height,h);}
+  return POST.tx;
+}
+function postShimmer(heat){
+  const z=cam.z,T=(WFX&&WFX.t)||G.time||0,sc=cv.width/W;
+  let k=0;
   for(const q of heat){
-    const [sx,sy]=toS(q.x,q.y),cx0=(sx+q.dx*z)/4,cy0=(sy-(q.h+16)*z)/4,rx=Math.max(3,18*q.s*z/4),ry=rx*1.7;
-    for(let y=Math.max(0,cy0-ry|0);y<Math.min(qh,cy0+ry);y++)for(let x=Math.max(0,cx0-rx|0);x<Math.min(qw,cx0+rx);x++){
-      const dx=(x-cx0)/rx,dy=(y-cy0)/ry,r2=dx*dx+dy*dy;if(r2>=1)continue;const f=(1-r2)*(1-r2);
-      const w=Math.sin(y*.85-T*8+x*.25)*52*f,v=Math.cos(y*.6-T*5)*16*f;
-      const i=y*qw+x,or=(d[i]&255)-128,og=((d[i]>>8)&255)-128;
-      d[i]=0xFF808080&0xFF000000|(128<<16)|(Math.max(1,Math.min(254,128+og+v|0))<<8)|Math.max(1,Math.min(254,128+or+w|0));
+    if(k++>=6)break;
+    const [sx,sy0]=toS(q.x,q.y),cxp=sx+q.dx*z,sy=sy0-(q.h||0)*z;
+    const rw=Math.round(26*q.s*z),rh=Math.round(54*q.s*z),x0=Math.round(cxp-rw),y0=Math.round(sy-rh-8*z),w=rw*2,h=rh;
+    if(x0+w<0||y0+h<0||x0>W||y0>H||w<8||h<8)continue;
+    const tx=postTmp(Math.ceil(w*sc),Math.ceil(h*sc));
+    tx.globalCompositeOperation='copy';tx.drawImage(cv,x0*sc,y0*sc,w*sc,h*sc,0,0,w*sc,h*sc);
+    const step=3,mid=h/2;
+    for(let y=0;y<h;y+=step){
+      const f=1-Math.pow((y-mid)/mid,2),dx=Math.sin((y0+y)*.18-T*8)*2.4*f*z;
+      cx.drawImage(POST.tmp,0,y*sc,w*sc,Math.min(step,h-y)*sc,x0+dx,y0+y,w,Math.min(step,h-y));
     }
   }
+}
+function postShock(shock){
+  const z=cam.z,sc=cv.width/W;
   for(const q of shock){
-    const [sx,sy]=toS(q.x,q.y),cx0=sx/4,cy0=sy/4,k=q.t/q.life,R=(10+k*95*q.s)*z/4,th=Math.max(2,9*z/4),amp=(1-k)*(1-k)*110;
-    const m=R+th*3;
-    for(let y=Math.max(0,cy0-m*.6|0);y<Math.min(qh,cy0+m*.6);y++)for(let x=Math.max(0,cx0-m|0);x<Math.min(qw,cx0+m);x++){
-      const dx=x-cx0,dy=(y-cy0)*2,dd=Math.hypot(dx,dy);if(dd<.5)continue;const e=(dd-R)/th,f=Math.exp(-e*e);if(f<.02)continue;
-      const i=y*qw+x,or=(d[i]&255)-128,og=((d[i]>>8)&255)-128;
-      d[i]=0xFF000000|(128<<16)|(Math.max(1,Math.min(254,128+og+(dy/dd)*amp*f|0))<<8)|Math.max(1,Math.min(254,128+or+(dx/dd)*amp*f|0));
-    }
+    const [sx,sy]=toS(q.x,q.y),k=q.t/q.life,R=(10+k*95*q.s)*z,th=Math.max(5,10*z),amp=(1-k)*(1-k)*.07;
+    const rx=Math.ceil(R+th*2),ry=Math.ceil(rx*.5),x0=Math.round(sx-rx),y0=Math.round(sy-ry),w=rx*2,h=ry*2;
+    if(x0+w<0||y0+h<0||x0>W||y0>H)continue;
+    const tx=postTmp(Math.ceil(w*sc),Math.ceil(h*sc));
+    tx.globalCompositeOperation='copy';tx.drawImage(cv,x0*sc,y0*sc,w*sc,h*sc,0,0,w*sc,h*sc);
+    cx.save();cx.beginPath();cx.ellipse(sx,sy,R+th,(R+th)*.5,0,0,6.283);cx.ellipse(sx,sy,Math.max(1,R-th),Math.max(.5,(R-th)*.5),0,0,6.283,true);cx.clip('evenodd');
+    const m=1+amp;cx.translate(sx,sy);cx.scale(m,m);cx.translate(-sx,-sy);
+    cx.drawImage(POST.tmp,0,0,w*sc,h*sc,x0,y0,w,h);cx.restore();
   }
-  POST.dmx.putImageData(POST.dimg,0,0);POST.dtex.source.update();
 }
+// ---- 색 보정: 합성 연산 두 번이면 끝 ----
 function postGrade(){
-  const m=POST.fc;m.reset();
   const rain=WFX.rain||0,fog=WFX.fog||0,snow=WFX.snow||0;
-  let sat=1-.16*rain-.3*fog-.05*snow,con=1-.08*fog;
-  if(G.over&&G.over!=='win'){sat*=.4;con*=1.05;}
-  if(sat!==1)m.saturate(sat-1,true);
-  if(con!==1)m.contrast(con-1,true);
-  if(POST.pulse>.01){m.brightness(1+POST.pulse,true);}
-}
-function postNeeded(){
-  const W_=WFX||{};
-  return VFX.heat.length>0||VFX.shock.length>0||(W_.rain||0)>.02||(W_.snow||0)>.02||(W_.fog||0)>.02||POST.pulse>.01||(G.over&&G.over!=='win');
+  let desat=.16*rain+.3*fog+.05*snow;if(G.over&&G.over!=='win')desat=Math.max(desat,.6);
+  if(desat>.01){cx.save();cx.globalCompositeOperation='saturation';cx.globalAlpha=Math.min(1,desat);cx.fillStyle='#808080';cx.fillRect(0,0,W,H);cx.restore();}
+  if(POST.pulse>.01){cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=`rgba(255,238,210,${Math.min(.5,POST.pulse*1.4)})`;cx.fillRect(0,0,W,H);cx.restore();}
 }
 function postRun(){
-  if(!POST.on||!POST.ready||!G||(typeof LOAD!=='undefined'&&LOAD.on))return;
+  if(!POST.on||!G||(typeof LOAD!=='undefined'&&LOAD.on))return;
   if(POST.pulse>0)POST.pulse=Math.max(0,POST.pulse-.016*1.2);
-  if(!postNeeded()){POST.act=false;return;}
-  POST.act=true;postEnsure();
-  const heat=VFX.heat.filter(q=>{const [sx,sy]=toS(q.x,q.y);return sx>-80&&sx<W+80&&sy>-80&&sy<H+80;});
-  const filters=[];
-  if(heat.length||VFX.shock.length){postDispMap(heat,VFX.shock);filters.push(POST.fd);}
-  const w=WFX,u=POST.fw.resources.wu.uniforms;u.uTime=w.t||0;u.uRain=w.rain||0;u.uSnow=w.snow||0;u.uFog=w.fog||0;u.uWind=.4;
-  if(w.rain>.02||w.snow>.02||w.fog>.02)filters.push(POST.fw);
-  postGrade();filters.push(POST.fc);
-  POST.tex.source.update();POST.spr.filters=filters;
-  POST.app.renderer.render({container:POST.app.stage});
-  cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='copy';cx.drawImage(POST.app.canvas,0,0,cv.width,cv.height);cx.restore();
+  const heat=VFX.heat.filter(q=>{const [sx,sy]=toS(q.x,q.y);return sx>-80&&sx<W+80&&sy>-120&&sy<H+80;});
+  if(heat.length)postShimmer(heat);
+  if(VFX.shock.length)postShock(VFX.shock);
+  postGrade();
 }
-// 옛 캔버스 비·눈·안개 층은 셰이더가 대체한다
+// 옛 캔버스 비·눈·안개 층은 셰이더 오버레이가 대체한다(셰이더를 못 쓰면 옛 층이 그대로 돈다)
 {const _r=drawRainLayers,_s=drawSnowLayers,_f=drawFogLayers;
-  const gpu=()=>POST.on&&POST.ready&&!REC;
+  const gpu=()=>POST.on&&VFX.on&&VFX.ready&&VFX.wx&&!REC;
   drawRainLayers=function(){if(!gpu())return _r();};drawSnowLayers=function(){if(!gpu())return _s();};drawFogLayers=function(){if(!gpu())return _f();};}
 {const _dw=drawWeatherOverlay;drawWeatherOverlay=function(){const r=_dw.apply(this,arguments);try{postRun();}catch(e){if(!POST.err){POST.err=1;console.error('후처리 오류',e);}}return r;};}

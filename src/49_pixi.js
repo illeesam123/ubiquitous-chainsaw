@@ -146,13 +146,14 @@ function glEnd(lean,keep){
   GL.active=false;cx=GL.real;
   try{
     for(const p of GL.pages)if(p.dirty){p.tex.source.update();p.dirty=false;GL.stat.uploads++;}
+    if(GL.sceneOn)scenePrep();
     for(let i=GL.n;i<GL.pool.length;i++){if(!GL.pool[i].visible)break;GL.pool[i].visible=false;}
     GL.stat.spr=GL.n;
     GL.app.renderer.render({container:GL.app.stage,clear:!keep});
     cx.drawImage(GL.cv,0,0,W,H);
     if(!lean)cx.drawImage(GL.vcv,0,0,W,H);
-    GL.stat.ms=performance.now()-GL.t0;
-  }catch(e){GL.fail=String(e&&e.message||e);GL.on=false;console.error('[GL] 그리기 실패 → Canvas 경로:',e);glSync();}
+    GL.stat.ms=performance.now()-GL.t0;GL.sceneOn=false;
+  }catch(e){GL.sceneOn=false;GL.fail=String(e&&e.message||e);GL.on=false;console.error('[GL] 그리기 실패 → Canvas 경로:',e);glSync();}
 }
 // ---- 구워서 쓰기: 줌 구간마다 한 번 그려 캔버스에 담아 두고(아틀라스에 들어감) 위치만 옮겨 찍는다 ----
 function glBake(key,zb,w,h,ox,oy,wx,wy,fn){
@@ -206,7 +207,7 @@ window.__GL=GL;
 GL.gground=false;   // 지면을 GL 로 합성할지(기본 꺼짐): GL→2D 캔버스 복사가 1회 늘어 실기기에서 이득이 확인될 때만 켠다. 콘솔: __GL.gground=true
 GL.gnd=null;GL.gn=0;GL.gtex=new WeakMap();GL.gstat={chunks:0,uploads:0};
 function glGroundBegin(){
-  if(!GL.gground||!GL.ready||!GL.on||GL.active)return false;
+  if(!(GL.gground||GL.sceneOn)||!GL.ready||!GL.on||GL.active)return false;
   try{
     glResize();
     if(!GL.gnd){GL.gnd=new PIXI.Container();GL.gpool=[];}
@@ -227,6 +228,7 @@ function glGroundChunk(c,x,y,w,h){
 function glGroundEnd(defer){
   try{
     for(let i=GL.gn;i<GL.gpool.length;i++){if(!GL.gpool[i].visible)break;GL.gpool[i].visible=false;}
+    if(GL.sceneOn)return true;   // 장면 모드: 스테이지 전체를 glEnd 에서 한 번에 렌더
     GL.app.renderer.render({container:GL.gnd});
     if(!defer)cx.drawImage(GL.cv,0,0,W,H);
     return true;
@@ -237,7 +239,7 @@ function glGroundEnd(defer){
 // 키 = 팀색·이웃 연결(4비트)·균열 여부·줌 구간·회전·(언덕 맵이면) 주변 4×4 격자점의 고도차. 물 찬 구덩이(애니메이션)는 기존 벡터 경로 그대로.
 function trenchPass(x0,y0,x1,y1,onGround){
   const w=G.w,z=cam.z,zb=sprBkt(z),vec=[],hill=G.hill;
-  const gl=onGround&&GL.ready&&GL.on&&!GL.active&&glBegin(true);
+  const sc=onGround==='scene',gl=onGround===true&&GL.ready&&GL.on&&!GL.active&&glBegin(true),place=sc?scPlace:glPlace;
   if(!GL.active||gl){
     try{
       for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){
@@ -262,7 +264,7 @@ function trenchPass(x0,y0,x1,y1,onGround){
           try{if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}finally{cx=real;cam.x=sv.x;cam.y=sv.y;cam.z=sv.z;ELK=sk;}
           GL.bakes.set(key,c);
         }
-        glPlace(c,sx,sy,ox,oy,z,zb);
+        place(c,sx,sy,ox,oy,z,zb);
       }}
     }finally{if(gl)glEnd(true,onGround);}
   }else{

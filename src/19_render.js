@@ -210,8 +210,9 @@ function drawGround(x0,y0,x1,y1){
       else cx.drawImage(c.cv,cam.x+c.ox*cam.z,cam.y+c.oy*cam.z,c.cv.width*k,c.cv.height*k);
     });
     if(gg){for(const q of keep)glGroundChunk(q[0],q[1],q[2],q[3],q[4]);
-      const defer=WFX.acc<=.03;   // 눈이 없으면 참호 스프라이트를 같은 GL 렌더에 얹어 캔버스 복사를 1회로 줄인다
+      const defer=!GL.sceneOn&&WFX.acc<=.03;   // 눈이 없으면 참호 스프라이트를 같은 GL 렌더에 얹어 캔버스 복사를 1회로 줄인다
       if(!glGroundEnd(defer))for(const q of keep)cx.drawImage(q[0].cv,q[1],q[2],q[3],q[4]);
+      else if(GL.sceneOn){trenchPass(x0,y0,x1,y1,'scene');trenched=true;}
       else if(defer){trenchPass(x0,y0,x1,y1,true);trenched=true;}}}
     if(cam.z>=.8)for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){const i=y*w+x;if(G.tt[i]===2||G.tt[i]===4)waterQueue(x,y,i);}}
   }else{
@@ -242,6 +243,7 @@ function render(){
   const x0=clamp(Math.floor(Math.min(...cs.map(c=>c[0])))-2,0,G.w-1),x1=clamp(Math.ceil(Math.max(...cs.map(c=>c[0])))+2,0,G.w-1);
   const y0=clamp(Math.floor(Math.min(...cs.map(c=>c[1])))-2,0,G.h-1),y1=clamp(Math.ceil(Math.max(...cs.map(c=>c[1])))+3,0,G.h-1);
   if(viewLay===1&&G.phase!=='setup'){renderUnder(x0,y0,x1,y1);return;}
+  sceneBegin();
   drawGround(x0,y0,x1,y1);
   for(const T of G.teams)if(T.pad&&T.pad.x+3>=x0&&T.pad.x<=x1&&T.pad.y+3>=y0&&T.pad.y<=y1)drawPad(T);
   drawWeatherGround(x0,y0,x1,y1);
@@ -263,7 +265,8 @@ function render(){
   if(G.drops)for(const c of G.drops)if(c.x>=x0-1&&c.x<=x1+2&&c.y>=y0-1&&c.y<=y1+2)list.push({d:VD(c.x,c.y)+.2,civ:c});
   for(const f of G.flags)list.push({d:VD(f.x+.5,f.y+.5)+.2,f});
   list.sort((a,b)=>a.d-b.d);
-  const glOn=glBegin();
+  sceneMidEnd();
+  const glOn=glBegin();if(!glOn)sceneFlush();
   try{
   for(const e of list){const ea=e.u||e.v||e.civ;if((G.hill||G.npit)&&ea){ELK=null;ELK=elevPx(ea.x,ea.y)-(e.u?pitAt(ea.x,ea.y)*PIT_PX:0)+(e.u&&e.u.cz?e.u.cz*HALF_PX:0);}if(e.o){drawOb(e.o);drawCharges(e.o);}else if(e.lad)drawLadder(e.lad[0],e.lad[1]);else if(e.bush)drawBush(e.bush[0],e.bush[1]);else if(e.roof!==undefined)drawRoof(e.roof);else if(e.u){if(e.ghost)cx.globalAlpha=.4;drawUnit(e.u);cx.globalAlpha=1;if(e.u.under){ELK=null;drawBridge(Math.floor(e.u.x),Math.floor(e.u.y));}}else if(e.v)drawVehicle(e.v);else if(e.civ)drawCiv(e.civ);else drawFlag(e.f);ELK=null;if(G.hill)hillOcclude(e);}
   }finally{if(glOn)glEnd();}

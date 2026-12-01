@@ -404,3 +404,10 @@ Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충
 - `vfx.burst('boom', x, y, {s:1.2})` 일회성 / `vfx.src(key,'fire',x,y,rate,{h})` 지속 방출 / `vfx.timed(preset,x,y,rate,초)` / `vfx.add(name,def)` 새 프리셋. 프리셋 필드는 파일 머리말 참고.
 - 대체된 기존 사용처: 폭발·연기·먼지·불꽃(`fxPush`), 화염·연막 지대(`G.zones`), 불 켜진 모닥불, 공방 굴뚝(작업 중엔 더 진하게), 추락 잔해의 연기, 심하게 부서진 구조물, 격침된 차량, 화염병 드론.
 - 끄기: `localStorage['trench.vfx']='0'`.
+
+### VFX 확장 · 후처리 (src/98_vfx.js, 99_post.js) — Pixi 예시 기능 도입
+- **층(layer)**: 입자는 `layer:'ground'`(유닛·건물 아래, 지면 직후) / 기본 `air`(맨 위) 로 나뉘어 그려진다(먼지·충격파는 지면층).
+- **혼합 모드**: 불빛·충격파는 `blend:'screen'`, 불꽃·불씨는 `add`, 연기는 일반. 입자 컨테이너가 모드별로 따로 렌더된다.
+- **꼬리 줄(MeshRope)**: `vfx.trail(key,x,y,h,{col,a,len,add})` — 포탄·드론(화염병 드론은 주황 가산) 궤적.
+- **그을음**: 폭발 자리에 서서히 사라지는 그을음 자국. Pixi RenderTexture + BlurFilter 로 변형 4장을 구워 캔버스 지면에 찍는다.
+- **후처리 패스**(필요할 때만 실행, `localStorage['trench.post']='0'` 로 끔): 불 위 열기 아지랑이·폭발 충격파(DisplacementFilter), 비·눈·안개 GLSL 셰이더(옛 캔버스 층 대체), 비·안개 탈색/패배 흑백/큰 폭발 번쩍임(ColorMatrixFilter, `post.pulse(a)`).

@@ -97,5 +97,6 @@
   "src/95b_factions.js",
   "src/96_camps.js",
   "src/97_camp-fx.js",
-  "src/98_vfx.js"
+  "src/98_vfx.js",
+  "src/99_post.js"
 ]

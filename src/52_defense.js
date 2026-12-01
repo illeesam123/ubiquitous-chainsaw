@@ -11,10 +11,32 @@ function defTrackReinforcement(u){
 }
 const _mkUnitDefD=mkUnit;
 mkUnit=function(team,x,y){return defTrackReinforcement(_mkUnitDefD(team,x,y));};
+// ---- 웨이브 구성표: 밸런스는 이 표만 고치면 된다 ----
+//  병사 수(per)는 그대로 두고 '무장 수준·차량·드론'이 단계적으로 붙는다. 방향 수: 1~5 한 방향 / 6~10 두 방향 / 11~ 세 방향.
+//   1~2  소총 + 새총          3~5  권총 섞임 + 폭발 드론 첫 등장(웨이브 4)
+//   6~8  돌격소총 섞임 · 전차 또는 트럭      8~  저격수       9~  경기관총
+//   11~  화염병 드론(탑재) · 전차+트럭        12~ 대전차포     16~ 트럭 2대      20~ 전차 +1
+//   10의 배수  정예 웨이브: 전차 +1, 특수병·드론 1.5배
+const DEFW={
+  drone:n=>n<4?0:Math.min(8,1+Math.floor((n-4)/2)),
+  fireFrom:11,
+  sniper:n=>n<8?0:1+Math.floor((n-8)/6),
+  lmg:n=>n<9?0:1+Math.floor((n-9)/5),
+  at:n=>n<12?0:1+Math.floor((n-12)/4),
+  gear:n=>n<=2?[['sling',.35]]:n<=5?[['pistol',.25],['sling',.1]]:n<=8?[['assault',.3],['pistol',.15]]:n<=12?[['assault',.45],['pistol',.1]]:[['assault',.55]],
+  launchDelay:18   // 드론은 웨이브가 나타난 뒤 이만큼(초) 기다렸다가 한꺼번에 발진
+};
 function waveSpec(n){
-  if(n<=5)return {dirs:1,per:n*5,tanks:0,trucks:0,either:0};
-  if(n<=10)return {dirs:2,per:n*4,tanks:0,trucks:0,either:1};
-  return {dirs:3,per:n*3,tanks:1+Math.floor((n-11)/5),trucks:1,either:0};
+  const elite=n>=10&&n%10===0;
+  let sp;
+  if(n<=5)sp={dirs:1,per:n*5,tanks:0,trucks:0,either:0};
+  else if(n<=10)sp={dirs:2,per:n*4,tanks:0,trucks:0,either:1};
+  else sp={dirs:3,per:n*3,tanks:1+Math.floor((n-11)/5)+(n>=20?1:0),trucks:n>=16?2:1,either:0};
+  if(n>=8&&n<=10){sp.either=0;sp.tanks=1;sp.trucks=n%2?0:1;}
+  let dr=DEFW.drone(n),sn=DEFW.sniper(n),lm=DEFW.lmg(n),at=DEFW.at(n);
+  if(elite){sp.tanks++;sn=Math.ceil(sn*1.5);lm=Math.ceil(lm*1.5);at=Math.ceil(at*1.5);dr=Math.min(10,Math.ceil(dr*1.5));}
+  sp.drones=dr;sp.sniper=sn;sp.lmg=lm;sp.at=at;sp.fire=n>=DEFW.fireFrom;sp.elite=elite;sp.gear=DEFW.gear(n);
+  return sp;
 }
 function waveReward(n){return {money:80+n*45,metal:12+n*7,wood:12+n*5};}
 function gainMul(){return G&&G.def?1+G.def.wave*.08:1;}   // 웨이브가 오를수록 채굴·해체로 얻는 재화도 늘어난다
@@ -40,25 +62,58 @@ function spawnWave(n){
   const sp=waveSpec(n),sides=[0,1,2,3].sort(()=>Math.random()-.5).slice(0,sp.dirs),W={n,t:G.time,ids:new Set(),sides,total:0,cleared:false};
   for(const s of sides){
     const spots=defSpots(s,Math.max(6,Math.ceil(sp.per/2)));if(!spots.length)continue;
-    for(let k=0;k<sp.per;k++){const c=spots[k%spots.length],u=mkUnit(1,c[0]+.2+Math.random()*.6,c[1]+.2+Math.random()*.6);u.wv=n;W.ids.add(u.id);}
+    const specials=[];for(const [g,c] of [['sniper',sp.sniper],['lmg',sp.lmg],['at',sp.at]])for(let q=0;q<c&&specials.length<sp.per;q++)specials.push(g);
+    for(let k=0;k<sp.per;k++){
+      const c=spots[k%spots.length],u=mkUnit(1,c[0]+.2+Math.random()*.6,c[1]+.2+Math.random()*.6);u.wv=n;W.ids.add(u.id);
+      let g=specials[k];   // 앞쪽 병사부터 특수병
+      if(!g){let r=Math.random();for(const [gg,p] of sp.gear){if(r<p){g=gg;break;}r-=p;}}
+      if(g&&typeof giveGun==='function')giveGun(u,g);
+    }
     let tanks=sp.tanks,trucks=sp.trucks;if(sp.either){if(Math.random()<.5)tanks=1;else trucks=1;}
     const vs=defSpots(s,40).reverse();let q=0;
     const add=(type)=>{for(let a=0;a<vs.length;a++){const c=vs[(q+a)%vs.length],v=addVehicle(type,c[0]+.5,c[1]+.5,1);if(v){q=(q+a+1)%vs.length;v.wv=n;W.ids.add(v.id);return;}}};
-    for(let k=0;k<tanks;k++)add('tank');for(let k=0;k<trucks;k++)add('truck');
+    for(let k=0;k<tanks;k++)add('tank');for(let k=0;k<trucks;k++)add('truck');for(let k=0;k<sp.drones;k++)add('drone');
     fxPush({k:'dust',x:spots[0][0]+.5,y:spots[0][1]+.5,t:0,d:1});
   }
   W.total=W.ids.size;G.def.waves.push(W);
-  toast(`⚔ 웨이브 ${n} — ${sides.map(s=>DEF_SIDE[s]).join('·')}쪽에서 적 ${W.total}기 접근!`);
+  if(sp.fire&&G.teams[1])G.teams[1].droneFire=true;
+  const seen=G.def.seen||(G.def.seen=new Set()),news=[];
+  const mark=(k,label,on)=>{if(on&&!seen.has(k)){seen.add(k);news.push(label);}};
+  mark('drone','폭발 드론',sp.drones>0);mark('fire','화염병 드론',sp.fire&&sp.drones>0);mark('tank','전차',sp.tanks>0||sp.either);mark('truck','보급 트럭',sp.trucks>0);
+  mark('pistol','권총',sp.gear.some(g=>g[0]==='pistol'));mark('assault','돌격소총',sp.gear.some(g=>g[0]==='assault'));mark('sniper','저격수',sp.sniper>0);mark('lmg','경기관총',sp.lmg>0);mark('at','대전차포',sp.at>0);
+  toast(`⚔ ${sp.elite?'정예 ':''}웨이브 ${n} — ${sides.map(s=>DEF_SIDE[s]).join('·')}쪽에서 적 ${W.total}기 접근!`);
+  if(news.length)setTimeout(()=>toast(`⚠ 신규 위협: ${news.join(' · ')}`),1400);
   sfx('beep');
 }
 function waveAlive(W){let c=0;for(const id of W.ids){const e=G.uid.get(id)||G.vehicles.find(v=>v.id===id);if(e&&!e.dead&&e.team!==0)c++;}return c;}
 function defAlive(){let c=0;for(const W of G.def.waves)if(!W.cleared)c+=waveAlive(W);return c;}
 // ---- 웨이브 AI: 가까운 아군 병사, 없으면 깃발을 향해 진격 ----
+// 웨이브 드론: 일정 시간 대기 후 아군의 포대·밀집 병력·차량을 향해 한꺼번에 발진(목표는 분산)
+function defDrones(W,drones){
+  if(G.time-W.t<DEFW.launchDelay)return;
+  const idle=drones.filter(v=>!v.droneDest);if(!idle.length)return;
+  const T1=G.teams[1],T0=G.teams[0];let tg=typeof drTargets==='function'?drTargets(T1,[T0]):[];
+  if(!tg.length){const f=T0.flag;if(f)tg=[{kind:'flag',x:f.x+.5,y:f.y+.5,w:1}];else return;}
+  const cx0=idle.reduce((a,v)=>a+v.x,0)/idle.length,cy0=idle.reduce((a,v)=>a+v.y,0)/idle.length,w=new Map(tg.map(t=>[t,t.w-Math.hypot(t.x-cx0,t.y-cy0)*.012]));
+  for(const v of idle){
+    let best=null,bs=-1e9;for(const t of tg){const s=w.get(t);if(s>bs){bs=s;best=t;}}
+    if(!best)break;w.set(best,w.get(best)*.55);
+    v.aiTarget=best.e?best:null;v.path=[];v.state='move';v.target=null;v.droneSense=0;
+    v.droneDest={x:best.x+(Math.random()-.5)*.7,y:best.y+(Math.random()-.5)*.7};
+  }
+}
+// 날아가는 드론은 움직이는 목표의 현재 위치를 따라간다
+function defDroneTrack(){
+  for(const v of G.vehicles){if(v.type!=='drone'||v.dead||v.team!==1||!v.aiTarget||!v.droneDest)continue;const tg=v.aiTarget;
+    if(tg.kind==='ob'?!G.obSet.has(tg.e):(!tg.e||tg.e.dead)){v.aiTarget=null;continue;}
+    if(tg.kind!=='ob'){v.droneDest.x=tg.e.x;v.droneDest.y=tg.e.y;}}
+}
 function defCommand(W){
   const T0=G.teams[0],f=T0.flag;if(!f)return;
-  const mem=[],tanks=[],trucks=[];
+  const mem=[],tanks=[],trucks=[],drones=[];
   for(const id of W.ids){const u=G.uid.get(id);if(u){if(!u.dead&&u.state!=='crew')mem.push(u);continue;}}
-  for(const v of G.vehicles)if(v.wv===W.n&&!v.dead){(v.type==='tank'?tanks:trucks).push(v);}
+  for(const v of G.vehicles)if(v.wv===W.n&&!v.dead){(v.type==='drone'?drones:v.type==='tank'?tanks:trucks).push(v);}
+  if(drones.length)defDrones(W,drones);
   if(!mem.length&&!tanks.length&&!trucks.length)return;
   let cx0=0,cy0=0,n=0;for(const e of [...mem,...tanks]){cx0+=e.x;cy0+=e.y;n++;}if(!n){cx0=trucks[0].x;cy0=trucks[0].y;n=1;}cx0/=n;cy0/=n;
   let tx=f.x+.5,ty=f.y+.5,bd=1e9;
@@ -84,6 +139,7 @@ function stepDefense(dt){
     if(D.next<=0){D.wave++;D.bgm=false;D.lost0=T0.lost||0;D.start0=G.units.filter(u=>u.team===0&&!u.dead).length;spawnWave(D.wave);D.next=DEF.interval;}
   }else if(!D.bgm&&(T0.lost||0)-D.lost0>=Math.ceil(D.start0/2))D.bgm=true;   // 웨이브 시작 때 아군의 절반 이상 전사 → 최종 결전 BGM
   D.ai=(D.ai||0)-dt;
+  defDroneTrack();
   if(D.ai<=0){D.ai=DEF.aiTick;for(const W of D.waves)if(!W.cleared)defCommand(W);}
   for(const W of D.waves){
     if(W.cleared)continue;
@@ -175,7 +231,7 @@ function defRefreshSaves(){
 }
 (function(){
   const mode=$('fMode');if(!mode)return;
-  const hint=()=>{$('fModeHint').textContent=$('fMode').value==='defense'?'웨이브 1~5: 한 방향 5×웨이브 / 6~10: 두 방향 4×웨이브+전차 또는 트럭 / 11~: 세 방향 3×웨이브+전차·트럭(5웨이브마다 전차 +1). 제압하면 자원 보상.':'';};
+  const hint=()=>{$('fModeHint').textContent=$('fMode').value==='defense'?'웨이브가 오를수록 방향·병력과 함께 무장(권총→돌격소총→저격수·기관총·대전차포)이 강해지고 폭발 드론(4~)·전차·화염병 드론(11~)이 합류합니다. 10의 배수는 정예 웨이브. 제압하면 자원 보상.':'';};
   mode.onchange=hint;hint();
   const go=$('bGo'),rw=document.createElement('div');rw.id='fSaveRow';rw.hidden=true;rw.className='row';rw.style.cssText='margin-top:8px;gap:6px';
   rw.innerHTML='<select id="fSave" style="flex:1"></select><button class="btn" id="bResume" type="button">불러오기</button><button class="btn" id="bSaveDel" type="button">삭제</button>';

@@ -218,9 +218,11 @@ function glGroundBegin(){
 function glGroundChunk(c,x,y,w,h){
   let t=GL.gtex.get(c.cv);
   if(!t||t.sig!==c.sig||t.w!==c.cv.width||t.h!==c.cv.height){
-    if(t){try{t.tex.destroy(true);}catch(e){}}
-    const tex=PIXI.Texture.from(c.cv);tex.source.scaleMode='linear';
-    t={tex,sig:c.sig,w:c.cv.width,h:c.cv.height};GL.gtex.set(c.cv,t);GL.gstat.uploads++;
+    if(t){   // 같은 캔버스를 다시 올린다(텍스처를 파괴하면 풀 스프라이트가 죽은 텍스처를 가리킬 수 있다)
+      if(t.w!==c.cv.width||t.h!==c.cv.height)t.tex.source.resize(c.cv.width,c.cv.height);
+      t.tex.source.update();t.sig=c.sig;t.w=c.cv.width;t.h=c.cv.height;
+    }else{const tex=PIXI.Texture.from(c.cv);tex.source.scaleMode='linear';t={tex,sig:c.sig,w:c.cv.width,h:c.cv.height};GL.gtex.set(c.cv,t);}
+    GL.gstat.uploads++;
   }
   let sp=GL.gpool[GL.gn];
   if(!sp){sp=new PIXI.Sprite(t.tex);GL.gnd.addChild(sp);GL.gpool.push(sp);}

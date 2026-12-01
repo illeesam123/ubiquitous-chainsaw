@@ -18,6 +18,7 @@ function sceneDetach(){
 function sceneBegin(){
   if(!GL.scene||!GL.ready||!GL.on||GL.active){if(!GL.scene)sceneDetach();return false;}
   try{
+    if(GL.needReset)glReset();   // 아틀라스 비우기는 트렌치 스프라이트를 놓기 전에(그 뒤에 하면 죽은 텍스처를 가리킨다)
     sceneInit();glResize();
     const S=GL.sc,pw=Math.max(1,Math.round(W*DPR)),ph=Math.max(1,Math.round(H*DPR));
     if(S.mid.width!==pw||S.mid.height!==ph){S.mid.width=pw;S.mid.height=ph;S.tex.source.resize(pw,ph);}

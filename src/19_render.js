@@ -199,7 +199,7 @@ function drawGround(x0,y0,x1,y1){
   const w=G.w;
   cx.lineWidth=1;
   if(chunkG!==G){chunkMap=new Map();TBM.clear();chunkG=G;}
-  const zb=CHB.find(q=>q>=cam.z-.001);
+  const zb=CHB.find(q=>q>=cam.z-.001);let trenched=false;
   if(zb!==undefined&&cam.z>=.4){
     {const ba=Math.floor(y0/CHK),bb=Math.floor(y1/CHK),aa=Math.floor(x0/CHK),ab=Math.floor(x1/CHK);
     const gg=glGroundBegin(),keep=[];
@@ -210,7 +210,9 @@ function drawGround(x0,y0,x1,y1){
       else cx.drawImage(c.cv,cam.x+c.ox*cam.z,cam.y+c.oy*cam.z,c.cv.width*k,c.cv.height*k);
     });
     if(gg){for(const q of keep)glGroundChunk(q[0],q[1],q[2],q[3],q[4]);
-      if(!glGroundEnd())for(const q of keep)cx.drawImage(q[0].cv,q[1],q[2],q[3],q[4]);}}
+      const defer=WFX.acc<=.03;   // 눈이 없으면 참호 스프라이트를 같은 GL 렌더에 얹어 캔버스 복사를 1회로 줄인다
+      if(!glGroundEnd(defer))for(const q of keep)cx.drawImage(q[0].cv,q[1],q[2],q[3],q[4]);
+      else if(defer){trenchPass(x0,y0,x1,y1,true);trenched=true;}}}
     if(cam.z>=.8)for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){const i=y*w+x;if(G.tt[i]===2||G.tt[i]===4)waterQueue(x,y,i);}}
   }else{
     forTiles(x0,y0,x1+1,y1+1,(x,y)=>{const i=y*w+x;paintBase(x,y,i,w);if(cam.z>=.8&&(G.tt[i]===2||G.tt[i]===4))waterQueue(x,y,i);});
@@ -219,10 +221,7 @@ function drawGround(x0,y0,x1,y1){
   waterFlush();
   if(WFX.acc>.03)snowCover(x0,y0,x1,y1);
   if(G.hill&&(hadWQ||WFX.acc>.03))hillRepaint(x0,y0,x1,y1);   // 물·눈 효과가 앞쪽 높은 타일(절벽·언덕)을 덮어 그리지 않도록 그 타일만 다시 찍는다   // 눈은 참호 그리기 전에 깔고, 참호·구덩이 칸은 건너뛴다
-  for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){
-    const v=G.trench[y*w+x];if(!v)continue;
-    if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);
-  }}
+  if(trenched)trenchVec();else trenchPass(x0,y0,x1,y1);
   for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){const i=y*w+x;if(G.mouth[i])drawMouth(x,y);const up=G.up[i];if(up===1)drawBridge(x,y);else if(up===4)drawShaftHatch(x,y);}}
   for(const t of G.tasks.values()){
     if(t.lay||t.x<x0||t.x>x1||t.y<y0||t.y>y1)continue;

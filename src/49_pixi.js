@@ -131,26 +131,26 @@ function glResize(){
   GL.w=W;GL.h=H;GL.dpr=DPR;GL.app.renderer.resize(Math.max(1,W),Math.max(1,H),DPR);
   GL.vcv.width=Math.max(1,Math.round(W*DPR));GL.vcv.height=Math.max(1,Math.round(H*DPR));
 }
-function glBegin(){
+function glBegin(lean){
   if(!GL.ready||!GL.on||GL.active)return false;
   try{
     if(GL.needReset)glReset();
     glResize();GL.n=0;GL.stat.crops=0;GL.stat.skipped=0;
-    GL.v.setTransform(1,0,0,1,0,0);GL.v.clearRect(0,0,GL.vcv.width,GL.vcv.height);GL.v.setTransform(DPR,0,0,DPR,0,0);
+    if(!lean){GL.v.setTransform(1,0,0,1,0,0);GL.v.clearRect(0,0,GL.vcv.width,GL.vcv.height);}GL.v.setTransform(DPR,0,0,DPR,0,0);
     GL.v.globalAlpha=1;GL.M=[1,0,0,1,0,0];GL.stack=[];GL.alpha=1;GL.clip=null;GL.lastRect=null;
     GL.real=cx;cx=GLX;GL.active=true;GL.t0=performance.now();return true;
   }catch(e){GL.fail=String(e&&e.message||e);GL.on=false;console.error('[GL] 시작 실패:',e);glSync();return false;}
 }
-function glEnd(){
+function glEnd(lean,keep){
   if(!GL.active)return;
   GL.active=false;cx=GL.real;
   try{
     for(const p of GL.pages)if(p.dirty){p.tex.source.update();p.dirty=false;GL.stat.uploads++;}
     for(let i=GL.n;i<GL.pool.length;i++){if(!GL.pool[i].visible)break;GL.pool[i].visible=false;}
     GL.stat.spr=GL.n;
-    GL.app.renderer.render({container:GL.app.stage});
+    GL.app.renderer.render({container:GL.app.stage,clear:!keep});
     cx.drawImage(GL.cv,0,0,W,H);
-    cx.drawImage(GL.vcv,0,0,W,H);
+    if(!lean)cx.drawImage(GL.vcv,0,0,W,H);
     GL.stat.ms=performance.now()-GL.t0;
   }catch(e){GL.fail=String(e&&e.message||e);GL.on=false;console.error('[GL] 그리기 실패 → Canvas 경로:',e);glSync();}
 }
@@ -203,9 +203,10 @@ window.__GL=GL;
 
 // ---- 지면 청크: 한 장짜리 Canvas2D drawImage 여러 번 대신 Pixi 스프라이트로 한 번에 ----
 // 청크 비트맵(chunkGet)은 그대로 쓰고, 그 캔버스를 텍스처로 올려(변경 시에만 재업로드) 별도 컨테이너에 배치 → 렌더 1회 → drawImage 1회.
+GL.gground=false;   // 지면을 GL 로 합성할지(기본 꺼짐): GL→2D 캔버스 복사가 1회 늘어 실기기에서 이득이 확인될 때만 켠다. 콘솔: __GL.gground=true
 GL.gnd=null;GL.gn=0;GL.gtex=new WeakMap();GL.gstat={chunks:0,uploads:0};
 function glGroundBegin(){
-  if(!GL.ready||!GL.on||GL.active)return false;
+  if(!GL.gground||!GL.ready||!GL.on||GL.active)return false;
   try{
     glResize();
     if(!GL.gnd){GL.gnd=new PIXI.Container();GL.gpool=[];}
@@ -223,11 +224,51 @@ function glGroundChunk(c,x,y,w,h){
   if(!sp){sp=new PIXI.Sprite(t.tex);GL.gnd.addChild(sp);GL.gpool.push(sp);}
   GL.gn++;sp.texture=t.tex;sp.visible=true;sp.position.set(x,y);sp.width=w;sp.height=h;GL.gstat.chunks++;
 }
-function glGroundEnd(){
+function glGroundEnd(defer){
   try{
     for(let i=GL.gn;i<GL.gpool.length;i++){if(!GL.gpool[i].visible)break;GL.gpool[i].visible=false;}
     GL.app.renderer.render({container:GL.gnd});
-    cx.drawImage(GL.cv,0,0,W,H);
+    if(!defer)cx.drawImage(GL.cv,0,0,W,H);
     return true;
   }catch(e){GL.fail=String(e&&e.message||e);GL.on=false;console.error('[GL] 지면 그리기 실패 → Canvas 경로:',e);return false;}
 }
+
+// ---- 참호·구덩이 타일: 타일마다 clip+다각형 수십 개를 매 프레임 벡터로 그리던 것을, 모양별로 한 번 구워 스프라이트로 찍는다 ----
+// 키 = 팀색·이웃 연결(4비트)·균열 여부·줌 구간·회전·(언덕 맵이면) 주변 4×4 격자점의 고도차. 물 찬 구덩이(애니메이션)는 기존 벡터 경로 그대로.
+function trenchPass(x0,y0,x1,y1,onGround){
+  const w=G.w,z=cam.z,zb=sprBkt(z),vec=[],hill=G.hill;
+  const gl=onGround&&GL.ready&&GL.on&&!GL.active&&glBegin(true);
+  if(!GL.active||gl){
+    try{
+      for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){
+        const i=y*w+x,v=G.trench[i];if(!v)continue;
+        if(G.flood&&G.flood[i]){vec.push(x,y,v);continue;}
+        const ec=hill?elevPx(x+.5,y+.5):0;let key;
+        if(v===255)key='cr|'+zb;
+        else{
+          const nb=(va,vb)=>{const [dx,dy]=unrotDir(va,vb),a=x+dx,b=y+dy;const q=inb(a,b)?G.trench[b*w+a]:0;return q>0&&q!==255?1:0;};
+          const hp=G.trenchHP[i]||0;
+          key='tr|'+v+'|'+nb(-1,0)+nb(0,-1)+nb(1,0)+nb(0,1)+'|'+(hp>0&&hp<80?1:0)+'|'+zb;
+        }
+        key+='|'+VROT+'|'+(G.shV|0)+'|'+SPRV+'|'+(G.npit?pitAt(x+.5,y+.5).toFixed(1):'');
+        if(hill){for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=2;dx++)key+=','+Math.round(elevPx(x+dx,y+dy)-ec);}
+        const [sx,sy]=toS(x+.5,y+.5),ox=48*zb,oy=60*zb;   // toS 는 고도를 이미 뺀 화면 위치
+        let c=GL.bakes.get(key);
+        if(!c){
+          if(GL.bakes.size>4000)GL.bakes.clear();
+          c=document.createElement('canvas');c.width=Math.ceil(96*zb);c.height=Math.ceil(110*zb);
+          const real=cx,sv={x:cam.x,y:cam.y,z:cam.z},sk=ELK,rp=rotXY(x+.5,y+.5);
+          cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cam.z=zb;cam.x=ox-(rp[0]-rp[1])*32*zb;cam.y=oy-(rp[0]+rp[1])*16*zb+ec*zb;ELK=null;
+          try{if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}finally{cx=real;cam.x=sv.x;cam.y=sv.y;cam.z=sv.z;ELK=sk;}
+          GL.bakes.set(key,c);
+        }
+        glPlace(c,sx,sy,ox,oy,z,zb);
+      }}
+    }finally{if(gl)glEnd(true,onGround);}
+  }else{
+    for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){const v=G.trench[y*w+x];if(v)vec.push(x,y,v);}}
+  }
+  if(onGround){GL.tvec=vec;return;}
+  for(let q=0;q<vec.length;q+=3){const x=vec[q],y=vec[q+1],v=vec[q+2];if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}
+}
+function trenchVec(){const vec=GL.tvec||[];GL.tvec=null;for(let q=0;q<vec.length;q+=3){const x=vec[q],y=vec[q+1],v=vec[q+2];if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}}

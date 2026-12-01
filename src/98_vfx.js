@@ -45,6 +45,7 @@ const vfx={
   },
   timed(name,x,y,rate,dur,o){VFX.timed.push({name,x,y,rate,t:dur,o,key:{}});},
 };
+VFX.bloomOn=true;try{if(localStorage.getItem('trench.bloom')==='0')VFX.bloomOn=false;}catch(e){}
 VFX.tick=0;VFX.dt=0;VFX.heat=[];VFX.shock=[];VFX.trails=new Map();VFX.scorch=[];
 function rr(a,b){return a+(b-a)*Math.random();}
 function spawn(pr,x,y,o){
@@ -84,6 +85,7 @@ function vxAtlas(){
     VFX.cn=mk('normal');VFX.ca=mk('add');VFX.cs=mk('screen');
     const mr=(blend)=>{const c=new PIXI.Container();c.blendMode=blend;app.stage.addChild(c);return c;};
     VFX.rn=mr('normal');VFX.ra=mr('add');
+    try{VFX.bloom=new PIXI.BlurFilter({strength:7,quality:2});}catch(e){VFX.bloom=null;}   // 가산 층 블룸(번지는 빛)
     {const t=document.createElement('canvas');t.width=64;t.height=12;const g=t.getContext('2d');   // 꼬리 줄(MeshRope)용: 꼬리→머리로 진해지고 위아래가 부드러운 띠
       const gx=g.createLinearGradient(0,0,64,0);gx.addColorStop(0,'rgba(255,255,255,0)');gx.addColorStop(.7,'rgba(255,255,255,.55)');gx.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=gx;g.fillRect(0,0,64,12);
       g.globalCompositeOperation='destination-in';const gy=g.createLinearGradient(0,0,0,12);gy.addColorStop(0,'rgba(0,0,0,0)');gy.addColorStop(.5,'rgba(0,0,0,1)');gy.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gy;g.fillRect(0,0,64,12);
@@ -241,6 +243,10 @@ function vxDraw(layer){
         const hasT=!!b&&(tr||wxa)&&b.children.some(r=>r.visible);if(!c&&!hasT)continue;
         for(const q of [VFX.cn,VFX.ca,VFX.cs,VFX.rn,VFX.ra])q.visible=false;a.visible=true;if(b)b.visible=hasT;
         ap.renderer.render({container:ap.stage});cx.globalCompositeOperation=op;cx.drawImage(ap.canvas,0,0,W,H);
+        if(op==='lighter'&&c&&VFX.bloom&&VFX.bloomOn){   // 블룸: 같은 가산 층을 흐려서 한 번 더 겹친다
+          a.filters=[VFX.bloom];a.alpha=.7;ap.renderer.render({container:ap.stage});a.filters=null;a.alpha=1;
+          cx.drawImage(ap.canvas,0,0,W,H);
+        }
       }
       cx.globalCompositeOperation=sv;for(const q of [VFX.cn,VFX.ca,VFX.cs,VFX.rn,VFX.ra])q.visible=true;
     }

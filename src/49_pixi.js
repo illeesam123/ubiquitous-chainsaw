@@ -8,7 +8,7 @@
 //  - 실패하거나 WebGL 이 없으면 자동으로 기존 Canvas 경로로 돌아간다. 항상 켜져 있다(맵 로딩 때 청크·스프라이트를 미리 만들어 둔다).
 const GL={on:true,ready:false,fail:'',app:null,cv:null,pool:[],n:0,pages:[],ents:new WeakMap(),tc:new Map(),bakes:new Map(),epoch:0,needReset:false,
   active:false,real:null,v:null,vcv:null,M:[1,0,0,1,0,0],alpha:1,clip:null,lastRect:null,stack:[],w:0,h:0,dpr:0,
-  stat:{spr:0,pages:0,uploads:0,crops:0,skipped:0,ms:0},PAGE:2048,MAXP:6,shadow:null};
+  tint:null,stat:{spr:0,pages:0,uploads:0,crops:0,skipped:0,ms:0},PAGE:2048,MAXP:6,shadow:null};
 (async function(){
   try{
     if(typeof PIXI==='undefined')throw new Error('PIXI 없음');
@@ -88,7 +88,7 @@ function glSprite(src,sx,sy,sw,sh,dx,dy,dw,dh){
   const tex=glTex(e,sx,sy,sw,sh);
   let sp=GL.pool[GL.n];
   if(!sp){sp=new PIXI.Sprite(tex);GL.ent.addChild(sp);GL.pool.push(sp);}
-  GL.n++;sp.texture=tex;sp.visible=true;sp.alpha=GL.alpha;
+  GL.n++;sp.texture=tex;sp.visible=true;sp.alpha=GL.alpha;sp.tint=GL.tint==null?0xffffff:GL.tint;
   const kx=dw/sw,ky=dh/sh;
   sp.setFromMatrix(GL.mat.set(M[0]*kx,M[1]*kx,M[2]*ky,M[3]*ky,M[0]*dx+M[2]*dy+M[4],M[1]*dx+M[3]*dy+M[5]));
 }

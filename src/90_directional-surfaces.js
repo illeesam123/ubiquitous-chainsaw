@@ -1,7 +1,7 @@
 // ================= 시간대·날씨 기반 SVG 실루엣 림 조명 =================
 // SVG 스프라이트의 알파 실루엣을 부드럽게 착색해 본체보다 먼저 같은 엔티티 레이어에 그린다.
 // 표면 위치를 추정해 칠하지 않으므로 지붕·벽 그림을 덮지 않는다.
-const LQS={glows:new WeakMap()};
+const LQS={glows:new WeakMap(),color:false};   // color: true 면 림에 광원색을 실제로 입힌다(기본 false = 지금까지 실제로 보이던 흰 림)
 function lqsLighting(){
   const p=wmod((G.time||0),240)/240,ty=G.weather?.type||'clear';
   let angle=p*Math.PI*2-.72,rgb=[255,238,207],strength=.18;
@@ -50,15 +50,21 @@ function lqsDrawBehind(o){
   const [sx,sy]=toS(cxw,cyw),phase=ph;
   cx.save();
   cx.globalAlpha=Math.min(.5,strength*2.4);
-  if(asset.flip)sprBlitFlip(glow,sx-dx*shift*.9,sy-dy*shift*.9-1.2*z,z,false,hex(sky));
-  else sprBlitTint(glow,sx-dx*shift*.9,sy-dy*shift*.9-1.2*z,z,hex(sky),false);
+  lqsBlit(glow,sx-dx*shift*.9,sy-dy*shift*.9-1.2*z,z,asset.flip,hex(sky));
   cx.restore();
   const maskX=sx+dx*shift+Math.sin(phase*Math.PI*2)*2*z;
   const maskY=sy+dy*shift-2.4*z;
   cx.save();cx.globalAlpha=Math.min(.94,strength*5.2);
-  if(asset.flip)sprBlitFlip(glow,maskX,maskY,z,false,color);
-  else sprBlitTint(glow,maskX,maskY,z,color,false);
+  lqsBlit(glow,maskX,maskY,z,asset.flip,color);
   cx.restore();
+}
+// GL 경로: 흰 실루엣 한 장을 Pixi tint 로 곱해 색을 입힌다(색이 시간에 따라 바뀌어도 캔버스를 새로 만들지 않는다).
+// 예전 경로(sprTinted)는 'color' 블렌드를 흰 바탕에 써서 색이 실제로는 입혀지지 않았고, 색 문자열마다 캔버스가 늘어났다.
+function lqsBlit(glow,sx,sy,z,flip,color){
+  if(!GL.active)return flip?sprBlitFlip(glow,sx,sy,z,false,LQS.color?color:'#ffffff'):sprBlitTint(glow,sx,sy,z,LQS.color?color:'#ffffff',false);
+  const b=sprBkt(z),k=z/b;let bm=sprRaster(glow,b);if(flip)bm=flipOf(bm);
+  const dx=flip?sx-(glow.x+glow.w)*z:sx+glow.x*z,dy=sy+glow.y*z;
+  GL.tint=LQS.color?parseInt(color.slice(1),16):null;cx.drawImage(bm,dx,dy,bm.width*k,bm.height*k);GL.tint=null;
 }
 function lqsBaseRgb(type){
   const c=typeof LODC!=='undefined'&&LODC[type];const h=Array.isArray(c)?c[0]:c;

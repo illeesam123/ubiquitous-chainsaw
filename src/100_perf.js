@@ -13,7 +13,7 @@ perfWrap('post',()=>postRun,f=>{postRun=f;});
   if(now-PERF.t0>=1000){
     PERF.fps=PERF.frames*1000/(now-PERF.t0);const n=PERF.n||1,o=[];
     for(const k of ['frame','render','vfx.step','vfx.draw','post'])o.push(k+' '+((PERF.acc[k]||0)/n).toFixed(2));
-    PERF.txt=`${PERF.fps.toFixed(0)} fps · ${o.join(' · ')} ms · 입자 ${VFX.P.length} · 스프라이트 ${(typeof GL!=='undefined'&&GL.stat.spr)||0}`;
+    PERF.txt=`${PERF.fps.toFixed(0)} fps · ${o.join(' · ')} ms · 장면 ${(typeof GL!=='undefined'&&GL.scene)?'ON':'OFF'}(F4) · 입자 ${VFX.P.length} · 스프라이트 ${(typeof GL!=='undefined'&&GL.stat.spr)||0}`;
     PERF.acc={};PERF.n=0;PERF.frames=0;PERF.t0=now;
     if(PERF.on)perfShow();
   }
@@ -24,3 +24,5 @@ function perfShow(){
   e.hidden=!PERF.on;e.textContent=PERF.txt;
 }
 window.addEventListener('keydown',ev=>{if(ev.key==='F3'){ev.preventDefault();PERF.on=!PERF.on;try{localStorage.setItem('trench.perf',PERF.on?'1':'0');}catch(e){}perfShow();}});
+
+window.addEventListener('keydown',ev=>{if(ev.key==='F4'){ev.preventDefault();GL.scene=!GL.scene;try{localStorage.setItem('trench.scene',GL.scene?'1':'0');}catch(e){}}});

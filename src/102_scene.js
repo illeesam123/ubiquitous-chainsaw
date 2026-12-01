@@ -1,7 +1,7 @@
-// ================= 장면 모드(실험, 기본 꺼짐: __GL.scene=true) =================
+// ================= 장면 모드(기본 켜짐 · F4 로 끄고 켜기, localStorage 'trench.scene'='0' 이면 시작부터 꺼짐) =================
 // 하나의 Pixi 스테이지에 [지면 청크 → 참호 스프라이트 → 중간 벡터층(물·눈·표식 등을 그린 캔버스) → 엔티티]를 순서대로 얹어 한 번에 렌더하고, 표시 캔버스로는 한 번만 복사한다.
 // 중간 벡터층은 기존 Canvas2D 코드가 그대로 그리는 투명 캔버스(= cx 를 잠시 바꿔 끼움)이고, 프레임마다 텍스처로 올린다.
-GL.scene=false;GL.sceneOn=false;GL.sc={mid:null,mctx:null,tex:null,spr:null,trn:null,tpool:[],tn:0,cx:null,attached:false};
+GL.scene=true;try{if(localStorage.getItem('trench.scene')==='0')GL.scene=false;}catch(e){}GL.sceneOn=false;GL.sc={mid:null,mctx:null,tex:null,spr:null,trn:null,tpool:[],tn:0,cx:null,attached:false};
 function sceneInit(){
   const S=GL.sc,st=GL.app.stage;
   if(!GL.gnd){GL.gnd=new PIXI.Container();GL.gpool=[];}

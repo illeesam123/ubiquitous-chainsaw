@@ -338,7 +338,7 @@ const _stepTurretsDroneWS=stepTurrets;
 stepTurrets=function(dt){
   if(G)for(const o of G.obSet){
     if(o.type!=='mortar'||stLv(o)<2)continue;
-    const T=o.fort?FORT_T:G.teams[o.team];if(!T||T.res.bullets<6)continue;
+    const T=o.natural?FORT_T:G.teams[o.team];if(!T||T.res.bullets<6)continue;
     o.cd=(o.cd||0)-dt;if(o.cd>0)continue;
     const cx0=o.x+.5,cy0=o.y+.5,R=turretRange(o);
     let best=null,bd=R;

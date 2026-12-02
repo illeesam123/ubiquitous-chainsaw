@@ -101,5 +101,6 @@
   "src/99_post.js",
   "src/100_perf.js",
   "src/101_lightmap.js",
-  "src/102_scene.js"
+  "src/102_scene.js",
+  "src/103_trench-svg.js"
 ]

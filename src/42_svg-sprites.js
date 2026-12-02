@@ -7,7 +7,8 @@
 let REC=false,SPRV=0;
 class SvgRec{
   constructor(){this.out=[];this.d='';this.cur=null;this.fillStyle='#000';this.strokeStyle='#000';this.lineWidth=1;this.globalAlpha=1;this.lineCap='butt';this.dash=null;this.font='';this.textAlign='start';
-    this.x0=1e9;this.y0=1e9;this.x1=-1e9;this.y1=-1e9;this.n=0;}
+    this.x0=1e9;this.y0=1e9;this.x1=-1e9;this.y1=-1e9;this.n=0;this.cl=null;this.cs=[];this.defs=[];}
+  _p(t){this.out.push(this.cl!=null?`<g clip-path="url(#tc${this.cl})">${t}</g>`:t);}
   _b(x,y,p){p=p||0;if(x-p<this.x0)this.x0=x-p;if(y-p<this.y0)this.y0=y-p;if(x+p>this.x1)this.x1=x+p;if(y+p>this.y1)this.y1=y+p;}
   beginPath(){this.d='';this.cur=null;}
   moveTo(x,y){this.d+=`M${f(x)} ${f(y)}`;this.cur=[x,y];this._b(x,y,this.lineWidth);}
@@ -24,15 +25,17 @@ class SvgRec{
     this.d+=`${this.cur?'L':'M'}${f(p0[0])} ${f(p0[1])}A${f(rx)} ${f(ry)} ${f(deg)} ${large} 1 ${f(p1[0])} ${f(p1[1])}`;this.cur=p1;
   }
   _op(){return this.globalAlpha<1?` opacity="${f(this.globalAlpha)}"`:'';}
-  fill(){if(!this.d)return;this.out.push(`<path d="${this.d}" fill="${this.fillStyle}"${this._op()}/>`);}
-  stroke(){if(!this.d)return;this.out.push(`<path d="${this.d}" fill="none" stroke="${this.strokeStyle}" stroke-width="${f(this.lineWidth)}"${this.dash?` stroke-dasharray="${this.dash.map(f).join(' ')}"`:''}${this.lineCap!=='butt'?` stroke-linecap="${this.lineCap}"`:''}${this._op()}/>`);}
-  fillRect(x,y,w,h){this._b(x,y);this._b(x+w,y+h);this.out.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${this.fillStyle}"${this._op()}/>`);}
-  strokeRect(x,y,w,h){this._b(x,y,this.lineWidth);this._b(x+w,y+h,this.lineWidth);this.out.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="none" stroke="${this.strokeStyle}" stroke-width="${f(this.lineWidth)}"${this._op()}/>`);}
+  fill(){if(!this.d)return;this._p(`<path d="${this.d}" fill="${this.fillStyle}"${this._op()}/>`);}
+  stroke(){if(!this.d)return;this._p(`<path d="${this.d}" fill="none" stroke="${this.strokeStyle}" stroke-width="${f(this.lineWidth)}"${this.dash?` stroke-dasharray="${this.dash.map(f).join(' ')}"`:''}${this.lineCap!=='butt'?` stroke-linecap="${this.lineCap}"`:''}${this._op()}/>`);}
+  fillRect(x,y,w,h){this._b(x,y);this._b(x+w,y+h);this._p(`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${this.fillStyle}"${this._op()}/>`);}
+  strokeRect(x,y,w,h){this._b(x,y,this.lineWidth);this._b(x+w,y+h,this.lineWidth);this._p(`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="none" stroke="${this.strokeStyle}" stroke-width="${f(this.lineWidth)}"${this._op()}/>`);}
   setLineDash(a){this.dash=a&&a.length?a:null;}
-  save(){}restore(){}clip(){}fillText(){}
+  save(){this.cs.push(this.cl);}restore(){if(this.cs.length)this.cl=this.cs.pop();}
+  clip(){if(!this.d)return;const id=this.defs.length;this.defs.push(`<clipPath id="tc${id}"><path d="${this.d}"/></clipPath>`);this.cl=id;}
+  fillText(){}
   svg(){
     const pad=1,x=Math.floor(this.x0)-pad,y=Math.floor(this.y0)-pad,w=Math.ceil(this.x1-this.x0)+pad*2+1,h=Math.ceil(this.y1-this.y0)+pad*2+1;
-    return {x,y,w,h,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${sprBounds(x,y,w,h)}${this.out.join('')}</svg>`};
+    return {x,y,w,h,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${sprBounds(x,y,w,h)}${this.defs.length?'<defs>'+this.defs.join('')+'</defs>':''}${this.out.join('')}</svg>`};
   }
 }
 // 이미지 전체 가장자리에 딱 맞는 투명 사각형: 편집기·미리보기에서 그림 영역(경계)이 항상 같은 크기로 보이게 한다

@@ -10,7 +10,7 @@ let OCQ=null,ELK=null,hillOccCache=new Map(),hillOccRot=-1;   // ELK: 개체를 
 function initLayers(){G.lv=new Uint8Array(G.N).fill(GROUND_LV);G.sl=new Uint8Array(G.N);G.hl=new Uint8Array(G.N);G.occ=new Uint8Array(G.N);G.hill=false;G.pit=new Uint8Array(G.N);G.npit=0;G.cl=new Map();}
 // ---- 참호 = 반층 구덩이 (층 3단계-1) ----
 // 팀 참호 칸(1..254)은 주변보다 반층(14px) 낮다. 지형 메쉬는 건드리지 않고, 그 칸 위 병사의 높이(그리기·사격 계산)에만 반영한다.
-const PIT_PX=HALF_PX,PIT_SIM=.6;
+const PIT_PX=10,PIT_SIM=.6;   // 참호 깊이(화면 px): 낮게 그려 '파인 듯한' 착시만 준다 — 칸 밖으로 튀지 않는다
 function pitSync(){
   if(!G.pit||G.pit.length!==G.N){G.pit=new Uint8Array(G.N);G.npit=0;}
   let n=0,chg=!G.flood||G.flood.length!==G.N;const t=G.trench,p=G.pit;

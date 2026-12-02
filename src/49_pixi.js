@@ -241,6 +241,10 @@ function glGroundEnd(defer){
 // ---- 참호·구덩이 타일: 타일마다 clip+다각형 수십 개를 매 프레임 벡터로 그리던 것을, 모양별로 한 번 구워 스프라이트로 찍는다 ----
 // 키 = 팀색·이웃 연결(4비트)·균열 여부·줌 구간·회전. 타일은 자기 층 높이에서 평평하게 그려(아래 drawTrenchTile 래퍼) 고도와 무관하게 재사용한다. 물 찬 구덩이(애니메이션)는 기존 벡터 경로 그대로.
 function trenchPass(x0,y0,x1,y1,onGround){
+  if(onGround!==true&&typeof trenchSvgOn==='function'&&trenchSvgOn()){   // SVG 타일: 칸마다 그냥 찍는다(스프라이트 래스터 캐시)
+    const w=G.w;for(let y=y0;y<=y1;y++){const [xa,xb]=visRange(y,x0,x1);for(let x=xa;x<=xb;x++){const v=G.trench[y*w+x];if(!v)continue;if(v===255)drawCrater(x,y);else drawTrenchTile(x,y,v);}}
+    if(onGround)GL.tvec=[];return;
+  }
   const w=G.w,z=cam.z,zb=sprBkt(z),vec=[],hill=G.hill;
   const sc=onGround==='scene',gl=onGround===true&&GL.ready&&GL.on&&!GL.active&&glBegin(true),place=sc?scPlace:glPlace;
   if(GL.tbake!==false&&(!GL.active||gl)){

@@ -103,5 +103,6 @@
   "src/101_lightmap.js",
   "src/102_scene.js",
   "src/103_trench-svg.js",
-  "src/104_heliport-mech.js"
+  "src/104_heliport-mech.js",
+  "src/105_range-ring.js"
 ]

@@ -148,3 +148,36 @@ function armoryBlaze(o){
     for(const o of [...G.obSet]){if(o.type==='heliport')continue;if(Math.hypot(o.x+o.size/2-z.x,o.y+o.size/2-z.y)<=z.r+o.size/2)damageOb(o,o.natural?3:5);}
   }
   return r;};}
+// ---- AI 진영: 헬리패드 재건 + 정비원 구매 ----
+// AI 명령이 정비원을 전선·작업으로 끌고 가지 않도록 AI 팀 정비원은 명령 대상에서 뺀다(스스로 수리만 한다).
+const noAiMech=us=>Array.isArray(us)?us.filter(u=>!(u.mech&&u.team!==0)):us;
+for(const nm of ['orderTasks','orderMove','orderMoveL','orderGarrison']){
+  const f=globalThis[nm]||(0,eval)(`typeof ${nm}==='function'?${nm}:null`);
+  if(typeof f!=='function')continue;
+  (0,eval)(`(()=>{const _f=${nm};${nm}=function(us,...r){return _f.call(this,noAiMech(us),...r);};})()`);
+}
+function aiRebuildPad(T){
+  if(T.pad||T.dead||!canAfford(T,HPAD.cost))return;
+  if((T.padTry||0)>G.time)return;T.padTry=G.time+6;
+  const fl=T.flag;if(!fl)return;
+  let best=null,bd=1e9;
+  for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){
+    const x=fl.x+dx,y=fl.y+dy,d=Math.hypot(dx,dy);if(d>=bd)continue;
+    if(taskCheck(T.id,'build',x,y,'heliport'))continue;best=[x,y];bd=d;
+  }
+  if(!best)return;
+  const free=G.units.filter(u=>u.team===T.id&&!u.dead&&!u.mech&&u.state==='idle'&&!u.task&&!(u.queue&&u.queue.length)).slice(0,3);
+  if(!free.length)return;
+  const t=getTask(T.id,'build',best[0],best[1],'heliport',true);if(t)orderTasks(free,[t]);
+}
+function aiPartPadMech(T){
+  if(!T.ai||T.dead)return;
+  if(!T.pad){aiRebuildPad(T);return;}
+  const mechs=G.units.filter(u=>u.team===T.id&&u.mech&&!u.dead).length+T.order.lines.filter(l=>l.kind==='mech').length;
+  const pop=popOf(T.id)+pendingRecruits(T);
+  const want=pop>=24?2:pop>=12?1:0;
+  if(mechs<want&&T.order.lines.length<3&&T.res.money>=MECH.cost+120&&T.res.metal>=40&&pop<SHOP.popCap)shopAddMech(T.id);
+}
+aiPart('padmech',{name:'헬리패드·정비원',desc:'헬리패드가 파괴되면 재건하고, 병력이 늘면 정비원을 구매한다.',run:aiPartPadMech,every:3});
+{const _ids=aiPartIds;aiPartIds=function(T){const r=_ids.apply(this,arguments);   // 팀별로 parts 를 고정한 경우에도 붙는다(수비전 제외)
+  return (r.length&&!r.includes('padmech'))?r.concat('padmech'):r;};}

@@ -38,7 +38,7 @@ function snowCover(x0,y0,x1,y1){
 function drawWeatherGround(x0,y0,x1,y1){
   const k=WFX.rain;if(k<.05)return;
   const z=cam.z,t=WFX.t,span=Math.max(6,Math.min(x1-x0,y1-y0));
-  const n=Math.floor(clamp(span*3.2,24,70));
+  const n=Math.floor(clamp(span*1.6,12,35));
   cx.lineWidth=1.1;
   for(let i=0;i<n;i++){
     const ph=t*1.5+hsh(i,7)*5,seed=Math.floor(ph),p=ph-seed;
@@ -57,7 +57,7 @@ function drawWeatherGround(x0,y0,x1,y1){
 function drawRainLayers(){
   const k=WFX.rain;if(k<.02)return;
   const t=WFX.t,sc=clamp(W*H/(1280*700),.5,2);
-  const Ls=[{n:80,sp:880,len:28,a:.30,w:1.25},{n:70,sp:660,len:18,a:.23,w:1},{n:60,sp:480,len:11,a:.16,w:.8}];
+  const Ls=[{n:40,sp:880,len:28,a:.30,w:1.25},{n:35,sp:660,len:18,a:.23,w:1},{n:30,sp:480,len:11,a:.16,w:.8}];
   cx.lineCap='round';
   for(let l=0;l<3;l++){
     const q=Ls[l],n=Math.floor(q.n*sc);
@@ -73,7 +73,7 @@ function drawRainLayers(){
 function drawSnowLayers(){
   const k=WFX.snow;if(k<.02)return;
   const t=WFX.t,sc=clamp(W*H/(1280*700),.5,2);
-  const Ls=[{n:80,sp:24,r:1.1,a:.5,sw:14},{n:55,sp:42,r:1.9,a:.7,sw:22},{n:34,sp:68,r:2.9,a:.88,sw:34}];
+  const Ls=[{n:40,sp:24,r:1.1,a:.5,sw:14},{n:28,sp:42,r:1.9,a:.7,sw:22},{n:17,sp:68,r:2.9,a:.88,sw:34}];
   for(let l=0;l<3;l++){
     const q=Ls[l],n=Math.floor(q.n*sc);
     cx.fillStyle=`rgba(247,249,252,${q.a*k})`;cx.beginPath();

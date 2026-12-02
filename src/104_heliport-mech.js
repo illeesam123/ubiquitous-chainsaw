@@ -181,3 +181,19 @@ function aiPartPadMech(T){
 aiPart('padmech',{name:'헬리패드·정비원',desc:'헬리패드가 파괴되면 재건하고, 병력이 늘면 정비원을 구매한다.',run:aiPartPadMech,every:3});
 {const _ids=aiPartIds;aiPartIds=function(T){const r=_ids.apply(this,arguments);   // 팀별로 parts 를 고정한 경우에도 붙는다(수비전 제외)
   return (r.length&&!r.includes('padmech'))?r.concat('padmech'):r;};}
+// ---- 정비원 그리기: GL 엔티티 층에서는 구워서(스프라이트로) 찍는다 ----
+// 벡터로 바로 그리면 GL 합성 이후 화면에 얹혀 안개·비 오버레이보다 앞에 보이므로, 민간인처럼 구운 그림을 GL 층에 올린다.
+{const _du=drawUnit;drawUnit=function(u){
+  if(!u.mech||!GL.active)return _du(u);
+  const z=cam.z,zb=sprBkt(z),[sx,sy]=toS(u.x,u.y),ox=36*zb,oy=60*zb;
+  shadowEll(sx,sy,7*z,3.5*z,.3);
+  const mv=u.state==='move'||u.state==='flee',fq=Math.round((u.face||0)/(Math.PI/4))&7;
+  const qa=mv||u.rep?Math.round(u.anim*8)%8:0;   // 걷기·수리 동작을 8프레임으로 양자화
+  const inTr=sameTeamTrench(u),by=inTr?-3*zb:0;
+  const key=['mech',fq,qa,mv?1:0,u.rep?1:0,u.flash>0?1:0,inTr?1:0,zb,VROT].join('|');
+  const fk=Object.assign({},u,{x:10,y:10,anim:qa/8,face:fq*Math.PI/4,state:mv?'move':'idle',rep:u.rep?1:null,sel:false,hp:1,max:1,flash:u.flash>0?1:0});
+  const c=glBake(key,zb,72*zb,76*zb,ox,oy,10,10,()=>{const [bx,byy]=toS(10,10);unitBody(fk,bx,byy+by,zb,fk.flash>0?'#fff':TEAM_COL[u.team],false);});
+  glPlace(c,sx,sy,ox,oy,z,zb);
+  if(u.team===0&&u.sel){cx.strokeStyle='#7dff7d';cx.lineWidth=1.6;cx.beginPath();cx.ellipse(sx,sy,10*z,5*z,0,0,6.3);cx.stroke();}
+  if(u.hp<u.max||u.sel)hpBar(sx,sy-27*z,14*z,Math.max(0,u.hp/u.max),u.hp>u.max*.35?'#86b45e':'#d0583f');
+};}

@@ -22,7 +22,7 @@ float rainL(vec2 uv,float t,float dens,float sp,float cols){
 float snowL(vec2 uv,float t,float sc,float sp){
   uv.x+=sin(uv.y*6.0+t*0.7)*0.02+t*0.01*uWind;vec2 g=vec2(uv.x*sc,uv.y*sc*0.6-t*sp);vec2 id=floor(g),f=fract(g)-0.5;
   vec2 o=vec2(h21(id)-0.5,h21(id+3.1)-0.5)*0.5;float r=0.07+0.06*h21(id+9.7);
-  return step(0.55,h21(id+1.7))*smoothstep(r,r*0.35,length(f-o));}
+  return step(0.775,h21(id+1.7))*smoothstep(r,r*0.35,length(f-o));}
 vec4 over(vec4 top,vec4 bot){return top+bot*(1.0-top.a);}   // 미리 곱한 알파
 void main(){
   float asp=uInputSize.x/uInputSize.y;vec2 uv=vec2(vTextureCoord.x*asp,vTextureCoord.y);vec4 o=vec4(0.0);
@@ -30,7 +30,7 @@ void main(){
     float f=fbm(uv*2.2+vec2(uTime*0.02,uTime*0.008))*0.65+fbm(uv*5.0-vec2(uTime*0.03,0.0))*0.35;
     float a=clamp(0.18+f*0.5,0.0,0.75)*uFog;o=over(vec4(vec3(0.78,0.80,0.79)*a,a),o);}
   if(uRain>0.01){
-    float r=rainL(uv,uTime,0.28,2.4,90.0)*0.55+rainL(uv+0.37,uTime,0.3,1.8,60.0)*0.4+rainL(uv+0.71,uTime,0.32,1.3,38.0)*0.3;
+    float r=rainL(uv,uTime,0.14,2.4,90.0)*0.55+rainL(uv+0.37,uTime,0.15,1.8,60.0)*0.4+rainL(uv+0.71,uTime,0.16,1.3,38.0)*0.3;
     float a=clamp(r,0.0,1.0)*0.5*uRain;o=over(vec4(vec3(0.80,0.86,0.94)*a,a),o);}
   if(uSnow>0.01){
     float s=snowL(uv,uTime,38.0,0.25)+snowL(uv+0.5,uTime,24.0,0.18)*0.9+snowL(uv+0.9,uTime,14.0,0.12);

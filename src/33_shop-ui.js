@@ -12,6 +12,7 @@ function initShop(){
   const act=(fn)=>()=>{if(!G)return;const e=fn();if(e)toast(e);renderShop(true);};
   $('shR1').onclick=act(()=>shopAddRecruit(0,1));
   $('shR5').onclick=act(()=>shopAddRecruit(0,SHOP.packN));
+  $('shMech').onclick=act(()=>shopAddMech(0));
   $('shAdd').onclick=act(()=>shopAddTrade(0,$('shFrom').value,$('shTo').value,+$('shAmt').value));
   for(const id of ['shFrom','shTo','shAmt'])$(id).addEventListener('input',()=>renderShop(true));
   $('shSwap').onclick=()=>{const a=$('shFrom').value;$('shFrom').value=$('shTo').value;$('shTo').value=a;renderShop(true);};
@@ -31,6 +32,7 @@ function renderShop(force){
   $('shEst').innerHTML=f===t?'서로 다른 자원을 골라 주세요':`${RN[f]} <b>${amt}</b> → ${RN[t]} <b>${tradeOut(f,t,amt)}</b><br><small>수수료 ${Math.round(SHOP.fee*100)}% 포함 · ${RN[f]} 보유 ${Math.floor(T.res[f])}</small>`;
   $('shR1').querySelector('small').textContent=`달러 ${SHOP.recruitCost}`;
   $('shR5').querySelector('small').textContent=`달러 ${SHOP.packCost} · 10% 할인`;
+  $('shMech').querySelector('small').textContent=`달러 ${MECH.cost} · 전투 불가`;
   const sig=T.order.lines.map(l=>l.id).join(',');
   if(force||sig!==shopSig){
     shopSig=sig;
@@ -38,7 +40,7 @@ function renderShop(force){
     else{
       let h='';
       for(const l of T.order.lines){
-        const name=l.kind==='wpn'?`${WEAP[l.item].n} ×${l.n}`:l.kind==='exp'?`${EXP[l.item].n} ×${l.n}`:l.kind==='arm'?`${ARMOR[l.item].n} ×${l.n}`:l.kind==='recruit'?`병사 +${l.n}명`:`${RN[l.from]} ${l.amt} → ${RN[l.to]} ${l.out}`;
+        const name=l.kind==='wpn'?`${WEAP[l.item].n} ×${l.n}`:l.kind==='exp'?`${EXP[l.item].n} ×${l.n}`:l.kind==='arm'?`${ARMOR[l.item].n} ×${l.n}`:l.kind==='recruit'?`병사 +${l.n}명`:l.kind==='mech'?'정비원 +1명':`${RN[l.from]} ${l.amt} → ${RN[l.to]} ${l.out}`;
         h+=`<div class="cartLine"><span>${name}</span><em>${costText(l.cost)}</em><button class="btn" data-id="${l.id}">취소</button></div>`;
       }
       const esc=orderEscrow(T);

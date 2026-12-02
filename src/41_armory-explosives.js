@@ -10,7 +10,7 @@ tipReg('exp',k=>({t:EXP[k].n,col:EXP[k].col,stats:EXP[k].st,d:EXP[k].desc,ex:'�
 // 추후 방호구 기능을 위한 무기고 UI 자리표시자
 const ARMOR_SLOT={id:'armor',name:'방호구',enabled:false,description:'추후 추가 예정'};
 const ARM={range:7,cap:24,rest:.5};
-OB.armory={n:'무기고',hp:520,absorb:.6,block:true,size:2,demo:14,build:30,cost:{money:60,wood:20,metal:20}};
+OB.armory={n:'무기고',hp:300,absorb:.6,block:true,size:2,demo:14,build:30,cost:{money:60,wood:20,metal:20}};
 BUILDS.splice(BUILDS.indexOf('medbay')+1,0,'armory');
 LODH.armory=16;LODC.armory=['#9a9a86','#74745f','#5a5a49'];
 function armories(team){const r=[];for(const o of G.obSet)if(o.type==='armory'&&!o.natural&&o.team===team)r.push(o);return r;}

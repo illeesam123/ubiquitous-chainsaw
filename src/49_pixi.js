@@ -162,7 +162,7 @@ function glBake(key,zb,w,h,ox,oy,wx,wy,fn){
   if(GL.bakes.size>4000)GL.bakes.clear();
   c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));
   const real=cx,sv={x:cam.x,y:cam.y,z:cam.z},sk=ELK;
-  const rp=rotXY(wx,wy);cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cam.z=zb;cam.x=ox-(rp[0]-rp[1])*32*zb;cam.y=oy-(rp[0]+rp[1])*16*zb+ec*zb;ELK=null;   // 아래 래퍼가 타일 높이(ec)로 평평하게 그린다(클립 diaPath 도 같은 높이)
+  const rp=rotXY(wx,wy);cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cam.z=zb;cam.x=ox-(rp[0]-rp[1])*32*zb;cam.y=oy-(rp[0]+rp[1])*16*zb;ELK=null;   // 아래 래퍼가 타일 높이(ec)로 평평하게 그린다(클립 diaPath 도 같은 높이)
   try{fn();}finally{cx=real;cam.x=sv.x;cam.y=sv.y;cam.z=sv.z;ELK=sk;}
   GL.bakes.set(key,c);return c;
 }

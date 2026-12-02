@@ -90,7 +90,10 @@ function unitBodyParts(u,sx,by,z,body,inG){
   cx.fillStyle='#514a36';cx.fillRect(sx-4.8*z,by-9*z+bob,1.8*z,3*z);cx.fillRect(sx+3*z,by-9*z+bob,1.8*z,3*z);
   cx.fillStyle='#d8b890';cx.beginPath();cx.arc(sx,by-18*z+bob,3.6*z,0,6.3);cx.fill();
   if(u.civ){cx.fillStyle=u.flash>0?'#fff':'#3b2d22';cx.beginPath();cx.arc(sx,by-19.2*z+bob,3.7*z,Math.PI*1.02,Math.PI*1.98);cx.fill();}   // 민간인: 모자 없이 머리카락
-  else{
+  else if(u.mech){   // 정비원: 노란 안전모 + 챙
+    cx.fillStyle=u.flash>0?'#fff':'#e0b520';cx.beginPath();cx.arc(sx,by-19.5*z+bob,4.2*z,Math.PI,0);cx.fill();
+    cx.fillStyle='#b88e12';cx.fillRect(sx-5.2*z,by-19.6*z+bob,10.4*z,1.5*z);cx.fillStyle='rgba(255,245,190,.7)';cx.fillRect(sx-2.4*z,by-22.2*z+bob,1.2*z,.9*z);
+  }else{
     cx.fillStyle=u.flash>0?'#fff':'#3d4630';cx.beginPath();cx.arc(sx,by-19.5*z+bob,4*z,Math.PI,0);cx.fill();
     cx.fillStyle='#292f24';cx.beginPath();cx.ellipse(sx,by-19.2*z+bob,4.6*z,1.35*z,0,Math.PI,6.3);cx.fill();
     cx.fillStyle='rgba(230,220,180,.48)';cx.fillRect(sx-2.4*z,by-20*z+bob,.9*z,.7*z);
@@ -112,6 +115,11 @@ function unitHeld(u,sx,by,z,body){
   }else if(u.state==='work'){
     const sw=Math.sin(u.anim*9);
     cx.strokeStyle='#8a8a84';cx.lineWidth=2*z;cx.beginPath();cx.moveTo(sx+ix*4*z,by-9*z);cx.lineTo(sx+ix*(10+sw*3)*z,by-1*z+iy*5*z+sw*3*z);cx.stroke();
+  }else if(u.mech){   // 렌치(수리 중엔 휘두른다)
+    const sw=u.rep?Math.sin(u.anim*11):0,hx=sx+ix*8*z,hy=by-8*z+iy*5*z+sw*2.5*z;
+    cx.strokeStyle=body;cx.lineWidth=2*z;cx.beginPath();cx.moveTo(sx+ix*3*z,by-10*z);cx.lineTo(hx,hy);cx.stroke();
+    cx.strokeStyle='#b9bcc0';cx.lineWidth=2.2*z;cx.beginPath();cx.moveTo(hx,hy);cx.lineTo(hx+ix*5*z,hy+iy*3*z-3*z);cx.stroke();
+    cx.fillStyle='#8f9296';cx.beginPath();cx.arc(hx+ix*5*z,hy+iy*3*z-3.4*z,1.7*z,0,6.3);cx.fill();
   }else{
     cx.strokeStyle='#111';cx.lineWidth=2*z;cx.beginPath();cx.moveTo(sx-ix*3*z,by-10*z+bob-iy*3*z);cx.lineTo(sx+ix*10*z,by-10*z+bob+iy*10*z);cx.stroke();
     if(u.muz>0){cx.fillStyle='#ffd76a';cx.beginPath();cx.arc(sx+ix*13*z,by-10*z+iy*13*z,3.5*z,0,6.3);cx.fill();}

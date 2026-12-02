@@ -112,9 +112,9 @@ function stepTurrets(dt){
       if(!done&&!o.fort){
         let best=null,bd=1e9;
         for(const q of G.obSet){if(q.natural||isAllyT(q.team,o.team)||q.team<0)continue;const d=Math.hypot(q.x+q.size/2-cx0,q.y+q.size/2-cy0);if(d<=R&&d<bd){bd=d;best=q;}}
-        if(best){T.res.bullets-=6;o.aim=Math.atan2(best.y-cy0,best.x-cx0);o.muz=.25;fxPush({k:'trace',x1:cx0,y1:cy0,x2:best.x+.5,y2:best.y+.5,t:0,d:.25});sfx('mortar',cx0,cy0);damageOb(best,best.hp+999);o.cd=6;done=true;}
+        if(best){T.res.bullets-=6;o.aim=Math.atan2(best.y-cy0,best.x-cx0);o.muz=.25;fxPush({k:'trace',x1:cx0,y1:cy0,x2:best.x+.5,y2:best.y+.5,t:0,d:.25});sfx('mortar',cx0,cy0);damageOb(best,best.hp+999);o.cd=12;done=true;}
       }
-      if(!done)o.cd=.8;else if(!(o.cd>0))o.cd=3;
+      if(!done)o.cd=.8;else if(!(o.cd>0))o.cd=6;
       continue;
     }
     if(T.res.bullets<(lv?4:.4)){o.cd=.8;continue;}

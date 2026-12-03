@@ -43,5 +43,6 @@
   "src/sim/structures-extra.js",
   "src/render/vfx-scene.js",
   "src/ui/range-ring.js",
-  "src/ai/traits.js"
+  "src/ai/traits.js",
+  "src/sim/vehicles-sea.js"
 ]

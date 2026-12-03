@@ -37,23 +37,25 @@ function taskCheck(team,kind,x,y,type){
     return null;
   }
   if(kind==='build'){
-    const d=OB[type],cells=footprint(type,x,y),isVehicle=!!VEH[type];
+    const d=OB[type],cells=footprint(type,x,y),isVehicle=!!VEH[type],isBoat=!!(VEH[type]&&VEH[type].boat);
     let near=false;
     for(const [ax,ay] of cells){
       if(!inb(ax,ay))return '맵 밖입니다';
       const j=ay*G.w+ax;
       if(G.hill&&G.sl[j])return '경사면 위에는 지을 수 없습니다';
       if(padAt(ax,ay)>=0)return '헬리패드 위에는 지을 수 없습니다';
-      if(G.tt[j]===2)return '물 위에는 지을 수 없습니다';
+      if(isBoat){if(G.tt[j]!==2||G.up[j]===1)return '배는 물 위(다리 아래 제외)에서만 제작할 수 있습니다';}
+      else if(G.tt[j]===2)return '물 위에는 지을 수 없습니다';
       if(G.obst[j])return '이미 무언가 있습니다';
       if(G.trench[j]===255)return '포탄 구덩이 위에는 지을 수 없습니다';
       if(G.trench[j]&&G.trench[j]!==team+1)return '적 참호 위에는 지을 수 없습니다';
       if(isVehicle&&G.trench[j]>0&&G.trench[j]!==255)return '차량은 참호 위에서 제작할 수 없습니다';
-      if(chebToTrench(team,ax,ay))near=true;
+      if(isBoat){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=ax+dx,ny=ay+dy;if(!inb(nx,ny))continue;const nj=ny*G.w+nx;if(G.tt[nj]!==2&&G.trench[nj]!==255&&!G.obst[nj]&&chebToTrench(team,nx,ny))near=true;}}
+      else if(chebToTrench(team,ax,ay))near=true;
     }
     if(G.hill&&cells.length>1&&!flatArea(x,y,d.size||1))return '평평하지 않은 곳에는 지을 수 없습니다';
     if(isVehicle&&G.vehicles.some(v=>!v.dead&&!(v.alt>.02)&&Math.hypot(v.x-(x+.5),v.y-(y+.5))<.85))return '차량이 지나갈 공간이 없습니다';
-    if(!near)return '참호 및 1칸 주변에만 제작할 수 있습니다';
+    if(!near)return isBoat?'배는 내 참호 근처 해안(물가 칸)에서만 제작할 수 있습니다':'참호 및 1칸 주변에만 제작할 수 있습니다';
     for(const t of G.tasks.values()){
       if(t.kind!=='build')continue;
       const tc=footprint(t.type,t.x,t.y);

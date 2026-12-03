@@ -10,6 +10,17 @@
 function vehSeats(v){return (VEH[v.type]&&VEH[v.type].seats)||0;}
 function vehPax(v){const a=[];for(const id of (v.pax||[])){const u=G.uid.get(id);if(u&&!u.dead)a.push(u);}v.pax=a.map(u=>u.id);return a;}
 function seatsPending(v){let n=0;for(const u of G.units)if(!u.dead&&u.boardV===v.id)n++;return n;}
+// 배: 육지 병사는 물 위로 걸을 수 없으므로, 배 바로 옆(2.4칸 이내) 물가 칸까지 걸어가 올라탄다
+function boatShore(v,u){
+  let best=null,bd=1e9;const bx=Math.floor(v.x),by=Math.floor(v.y);
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const x=bx+dx,y=by+dy;if(!inb(x,y))continue;const i=y*G.w+x;
+    if((G.tt[i]===2&&G.up[i]!==1)||G.trench[i]===255||!passable(x,y))continue;
+    if(Math.hypot(x+.5-v.x,y+.5-v.y)>2.4)continue;
+    const d=u?Math.hypot(x+.5-u.x,y+.5-u.y):Math.hypot(x+.5-v.x,y+.5-v.y);if(d<bd){bd=d;best=[x,y];}
+  }
+  return best;
+}
 function canBoard(v,team){
   return !!v&&!v.dead&&v.team===(team||0)&&vehSeats(v)>0&&v.state==='idle'&&!(v.alt>.02)&&!(v.dest)&&vehPax(v).length+seatsPending(v)<vehSeats(v);
 }
@@ -28,12 +39,15 @@ function tryBoard(units,v){
   let n=0;
   for(const u of L){
     releaseUnit(u);u.queue=[];u.after=null;u.sel=false;u.item=null;
-    const p=findPath(Math.floor(u.x),Math.floor(u.y),Math.floor(v.x),Math.floor(v.y),true);
+    let p;
+    if(VEH[v.type].boat){const sh=boatShore(v,u);p=sh?findPath(Math.floor(u.x),Math.floor(u.y),sh[0],sh[1],false):null;}
+    else p=findPath(Math.floor(u.x),Math.floor(u.y),Math.floor(v.x),Math.floor(v.y),true);
     if(!p){continue;}
     u.boardV=v.id;u.path=p;u.state='move';n++;
     if(!p.length)boardArrive(u);
   }
-  if(tm===0)toast(n?`${n}명이 ${OB[v.type].n}에 탑승합니다 (${vehPax(v).length+seatsPending(v)}/${vehSeats(v)})`:'탑승할 수 없는 위치입니다');
+  if(tm===0&&!n&&VEH[v.type].boat)toast('배가 해안(걸어서 닿는 물가)에 붙어 있어야 탑승할 수 있습니다');
+  else if(tm===0)toast(n?`${n}명이 ${OB[v.type].n}에 탑승합니다 (${vehPax(v).length+seatsPending(v)}/${vehSeats(v)})`:'탑승할 수 없는 위치입니다');
   return n>0;
 }
 function boardArrive(u){
@@ -44,11 +58,12 @@ function boardArrive(u){
 }
 function unloadVehicle(v){
   const L=vehPax(v);if(!L.length)return 0;
+  if(VEH[v.type].boat&&!boatShore(v,null)){if(v.team===0)toast('해안에 닿아야 내릴 수 있습니다 (물가로 이동한 뒤 [주둔 해제])');return 0;}
   const ring=[];for(let r=1;r<=4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dy))===r)ring.push([dx,dy]);
   const bx=Math.floor(v.x),by=Math.floor(v.y);let k=0;
   for(const u of L){
     let p=null;
-    for(;k<ring.length&&!p;k++){const x=bx+ring[k][0],y=by+ring[k][1];if(inb(x,y)&&passable(x,y)&&G.trench[y*G.w+x]!==255&&G.tt[y*G.w+x]!==2)p=[x,y];}
+    for(;k<ring.length&&!p;k++){const x=bx+ring[k][0],y=by+ring[k][1];if(inb(x,y)&&passable(x,y)&&G.trench[y*G.w+x]!==255&&G.tt[y*G.w+x]!==2&&(!VEH[v.type].boat||Math.hypot(x+.5-v.x,y+.5-v.y)<=3.2))p=[x,y];}
     if(!p)p=[bx,by];
     u.x=p[0]+.5;u.y=p[1]+.5;u.state='idle';u.vehicleId=undefined;u.paxOf=undefined;u.path=[];u.wait=.3;u.cd=.5;
   }

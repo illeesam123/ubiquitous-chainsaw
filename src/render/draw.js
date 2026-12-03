@@ -742,7 +742,7 @@ function drawVehicle(v){
   const z=cam.z,[sx,sy]=toS(v.x,v.y),d=VEH[v.type],flash=v.flash>0;
   if(!vehSprite(v,flash))drawMissingVehicle(v,sx,sy,z);
   if(v.sel){cx.strokeStyle='#7dff7d';cx.lineWidth=1.6;cx.beginPath();cx.ellipse(sx,sy+2*z,v.type==='tank'?36*z:40*z,v.type==='tank'?18*z:20*z,0,0,6.3);cx.stroke();}
-  const top=v.type==='tank'?-46:-58;
+  const top=v.type==='tank'?-46:d.boat?-36:-58;
   if(v.hp<v.max||v.sel)hpBar(sx,sy+top*z,38*z,Math.max(0,v.hp/v.max),v.hp>v.max*.35?'#86b45e':'#d0583f');
   if(v.type==='truck'&&v.cargo>0){cx.fillStyle='#d9ad4e';cx.font=`${9*z}px sans-serif`;cx.fillText(`탄약 ${Math.ceil(v.cargo)}`,sx-17*z,sy+(top-6)*z);}
   if(v.sel){cx.fillStyle='#fff';cx.font=`${9*z}px sans-serif`;cx.fillText(`승무원 ${v.crew?.length||0}/${d.crew}`,sx-20*z,sy+34*z);}

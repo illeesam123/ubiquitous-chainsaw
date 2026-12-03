@@ -539,4 +539,4 @@ Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충
 
 - 수치는 `SEA`(vehicles-sea.js)에서 바꾼다. 체력·가격·사거리 등 명시하지 않은 값은 임의로 정했다.
 - 길찾기(`findPath`)·충돌(`vehicleCellsFree`)은 `VEH[type].boat` 이면 물 칸만 통과(다리 아래 포함)로 바뀐다.
-- 그림은 절차적 3D 도형을 구워(GL 엔티티 층) 찍는다. 새 SVG 에셋은 없다. AI 진영은 아직 배를 만들지 않는다.
+- 그림은 다른 차량과 같은 SVG 에셋(`veh|종류|팀|방향`)이다. `npm run build && node tools/bake-sea.js && npm run build` 로 비파괴 굽기(`npm run sprites` 금지). 자동함선이 조준·발사 중일 때만 포탑을 돌리려고 절차적 그림으로 폴백한다. 탑승한 병사는 그리지 않는다. AI 진영은 아직 배를 만들지 않는다.

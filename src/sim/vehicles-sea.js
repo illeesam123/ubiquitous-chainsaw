@@ -103,11 +103,7 @@ function raftSpill(v){
 };}
 
 // ---- 그리기: 절차적 3D 도형을 구워서(GL 엔티티 층) 찍는다 → 안개·비 오버레이 아래에 놓인다 ----
-function seaFig(F,x,y,h0,C,tc){
-  extrude(F,[[x-.045,y-.045],[x+.045,y-.045],[x+.045,y+.045],[x-.045,y+.045]],h0,h0+9,C('#5f6b3a'),{top:C('#76834a')});
-  disc(F,'z',x,y,h0+11,4.2,C('#6e7240'),10);disc(F,'z',x,y,h0+11.4,2.7,C(tc),8);
-}
-function seaBody(v,flash,team,pn){
+function seaBody(v,flash,team){
   const F=mkFrame(v.x,v.y,v.face),C=c=>flash?'#f6f2de':c,tc=TEAM_COL[team];
   const t=v.type,foam=pts=>poly(pts.map(p=>F.P(p[0]*1.2,p[1]*1.25,0)),'rgba(210,235,245,.16)','rgba(235,248,252,.5)',1);
   if(t==='raft'){
@@ -115,8 +111,6 @@ function seaBody(v,flash,team,pn){
     for(let k=-2;k<=2;k++){const y=k*.13;extrude(F,[[-.42,y-.058],[.42,y-.058],[.42,y+.058],[-.42,y+.058]],1,6,C(k%2?'#7a5c33':'#8a6a3c'),{top:C(k%2?'#8d6f43':'#9f7e4d')});}
     for(const x of [-.24,.2])extrude(F,[[x-.04,-.34],[x+.04,-.34],[x+.04,.34],[x-.04,.34]],6,8,C('#5b432a'),{top:C('#6e5236')});
     wline(F.P(-.4,0,6),F.P(-.4,0,26),'#3b2c1b',1.4);poly([F.P(-.4,0,26),F.P(-.52,0,23),F.P(-.4,0,20)],tc);
-    const slots=[[-.12,-.17],[.04,.15],[.24,-.04]];
-    for(let i=0;i<Math.min(3,pn);i++)seaFig(F,slots[i][0],slots[i][1],8,C,tc);
   }else if(t==='speedboat'){
     const hull=[[-.55,-.2],[.25,-.2],[.58,-.05],[.58,.05],[.25,.2],[-.55,.2]];
     foam(hull);
@@ -125,8 +119,6 @@ function seaBody(v,flash,team,pn){
     extrude(F,[[-.2,-.13],[.08,-.13],[.16,0],[.08,.13],[-.2,.13]],10.5,19,C('#4b5a63'),{top:C('#9fc7dc')});
     extrude(F,[[-.64,-.06],[-.54,-.06],[-.54,.06],[-.64,.06]],3,15,C('#2b2f33'),{top:C('#444a50')});
     wline(F.P(-.3,.1,19),F.P(-.3,.1,38),'#1d1d19',1.1);poly([F.P(-.3,.1,38),F.P(-.4,.1,35),F.P(-.3,.1,32)],tc);
-    const slots=[[-.46,-.09],[-.46,.09],[-.3,-.1],[-.3,.1]];
-    for(let i=0;i<Math.min(4,pn);i++)seaFig(F,slots[i][0],slots[i][1],10.5,C,tc);
   }else if(t==='jetski'){
     const hull=[[-.32,-.13],[.2,-.13],[.36,0],[.2,.13],[-.32,.13]];
     foam(hull);
@@ -135,7 +127,6 @@ function seaBody(v,flash,team,pn){
     extrude(F,[[-.28,-.07],[.0,-.07],[.0,.07],[-.28,.07]],7,10,C('#2b2b2b'),{top:C('#3d3d3d')});
     extrude(F,[[.04,-.06],[.16,-.05],[.16,.05],[.04,.06]],7,14,C(tc),{top:C('#c9d1d6')});
     wline(F.P(.12,-.14,15),F.P(.12,.14,15),'#2b2a26',2);
-    for(let i=0;i<Math.min(2,pn);i++)seaFig(F,-.2+i*.12,0,10,C,tc);
   }else{   // autoship
     const hull=[[-.7,-.25],[.4,-.25],[.76,-.08],[.76,.08],[.4,.25],[-.7,.25]];
     foam(hull);
@@ -154,21 +145,29 @@ function seaBody(v,flash,team,pn){
   }
   if(v.hp<v.max*.4&&!v._bake)drawDamageSmoke(v.x,v.y,v.hp<v.max*.2,v.anim);
 }
+// SVG 에셋(veh|종류|팀|방향, tools/bake-sea.js 로 굽는다)이 있으면 그것을 쓰고, 없거나 자동함선이 조준·발사 중이면(포탑이 돌아가야 함) 구워 둔 절차적 그림으로 폴백한다.
+// 탑승한 병사는 그리지 않는다.
+{const _bk=sprBakeVeh;sprBakeVeh=function(type,team,q){
+  if(!VEH[type]||!VEH[type].boat)return _bk(type,team,q);
+  const a=q*Math.PI/8,v={type,team,x:10,y:10,face:a,turA:a,muz:0,hp:1,max:1,anim:0,flash:0,_bake:true};
+  return sprRecord(()=>seaBody(v,false,team),10,10);
+};}
 {const _vs=vehSprite;vehSprite=function(v,flash){
   if(!VEH[v.type]||!VEH[v.type].boat)return _vs(v,flash);
-  const pn=vehPax(v).length;
+  const aiming=v.type==='autoship'&&(v.aimT>0||v.muz>0);
+  if(!aiming&&!flash&&_vs(v,flash))return true;
   if(!GL.active){
     if(v.type==='autoship'){const tg=(v.aimT>0&&v.aim!==undefined)?v.aim:v.face;if(v.turA===undefined)v.turA=v.face;v.turA+=Math.atan2(Math.sin(tg-v.turA),Math.cos(tg-v.turA))*.2;}
-    seaBody(v,flash,v.team,pn);return true;
+    seaBody(v,flash,v.team);return true;
   }
-  const z=cam.z,zb=sprBkt(z),[sx,sy]=toS(v.x,v.y),bob=Math.sin(v.anim*2.2+v.id)*1.1*z,ox=60*zb,oy=82*zb;
+  const z=cam.z,zb=sprBkt(z),[sx,sy]=toS(v.x,v.y),ox=60*zb,oy=82*zb;
   const fq=((Math.round(v.face/(Math.PI/8))%16)+16)%16;
   let tq=fq;
   if(v.type==='autoship'){const tg=(v.aimT>0&&v.aim!==undefined)?v.aim:v.face;tq=((Math.round(tg/(Math.PI/8))%16)+16)%16;}
-  const key=['sea',v.type,v.team,fq,tq,v.muz>0?1:0,flash?1:0,pn,zb,VROT].join('|');
+  const key=['sea',v.type,v.team,fq,tq,v.muz>0?1:0,flash?1:0,zb,VROT].join('|');
   const fk={type:v.type,x:10,y:10,face:fq*Math.PI/8,turA:tq*Math.PI/8,muz:v.muz>0?.1:0,hp:1,max:1,anim:0,flash:0,_bake:true};
-  const c=glBake(key,zb,120*zb,110*zb,ox,oy,10,10,()=>{ELK=0;seaBody(fk,flash,v.team,pn);});   // 구울 때는 고도 0 으로 고정(굽는 위치 (10,10)의 지형 높이가 섞이지 않게)
-  glPlace(c,sx,sy+bob,ox,oy,z,zb);
+  const c=glBake(key,zb,120*zb,110*zb,ox,oy,10,10,()=>{ELK=0;seaBody(fk,flash,v.team);});   // 구울 때는 고도 0 으로 고정
+  glPlace(c,sx,sy,ox,oy,z,zb);
   return true;
 };}
 {const _dv=drawVehicle;drawVehicle=function(v){

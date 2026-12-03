@@ -44,7 +44,6 @@ function swarmFlagSpot(){
   }
   return best;
 }
-function aiRollPersona(A){if(!A.persona){const r=Math.random();A.persona=r<.2?'aggressive':r<.4?'defensive':r<.6?'tricky':r<.8?'balanced':'swarm';A.side=Math.random()<.5?-1:1;}return A.persona;}
 const _aiPlaceFlagsSW=aiPlaceFlags;
 aiPlaceFlags=function(){
   if(typeof isDef==='function'&&isDef())return _aiPlaceFlagsSW();

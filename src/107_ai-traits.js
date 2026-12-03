@@ -2,12 +2,6 @@
 // · 적 이름은 AI 특성(AITRAIT 의 name)으로 표기한다. 형식은 02_constants.js 의 TEAMNAME 에서 바꾼다.
 // · 특성은 깃발 배치 직전에 정해 두어(군집형은 배치·경제가 다르다) 시작 화면부터 이름이 보이게 한다.
 // · 플레이어는 상단 '자동 전투' 선택으로 특성을 골라 자기 팀을 AI 에게 맡길 수 있다(수동으로 되돌릴 수 있음).
-function aiRollPersona(A){
-  let r=Math.random(),pick='balanced';
-  const tot=Object.values(AITRAIT).reduce((a,t)=>a+t.w,0);r*=tot;
-  for(const k in AITRAIT){r-=AITRAIT[k].w;if(r<=0){pick=k;break;}}
-  A.persona=pick;if(A.side===undefined)A.side=Math.random()<.5?-1:1;return pick;
-}
 function refreshTeamNames(){
   if(!G||!G.teams)return;
   const ally=!!(G.cfg&&G.cfg.mode==='reclaim'),cnt={};

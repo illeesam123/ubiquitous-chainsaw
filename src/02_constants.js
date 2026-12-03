@@ -9,6 +9,13 @@ const AITRAIT={
   balanced:{name:'균형형',desc:'정면·측면·매복을 고르게 섞는 표준형.',w:.2},
   swarm:{name:'군집형',desc:'폭발 드론을 대량 생산해 한꺼번에 적진에 돌입시킨다.',w:.2}
 };
+// 특성이 아직 없으면 가중치대로 하나 뽑아 A.persona 에 넣는다(이미 있으면 그대로 둔다 — 여러 곳에서 불려도 안전)
+function aiRollPersona(A){
+  if(A.persona)return A.persona;
+  let r=Math.random()*Object.values(AITRAIT).reduce((a,t)=>a+t.w,0),pick='balanced';
+  for(const k in AITRAIT){r-=AITRAIT[k].w;if(r<=0){pick=k;break;}}
+  A.persona=pick;if(A.side===undefined)A.side=Math.random()<.5?-1:1;return pick;
+}
 // ---- 표기 이름 형식: 이름을 바꾸고 싶으면 이 함수들만 고치면 된다 ----
 //   trait: 특성 이름 · dup: 같은 특성이 둘 이상일 때 구분용 알파벳('A','B',…) 또는 ''
 const TEAMNAME={

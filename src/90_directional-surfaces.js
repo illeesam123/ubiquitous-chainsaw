@@ -8,8 +8,8 @@ function lqsLighting(){
   const warm=Math.max(0,1-Math.min(Math.abs(p-.035)/.12,Math.abs(p-.63)/.14));
   rgb=[255,Math.round(238-78*warm),Math.round(207-112*warm)];
   if(WFX.night>.1){angle+=Math.PI*.72;rgb=[166,195,255];strength=.12+.04*(1-WFX.night);}
-  if(ty==='rain'){angle+=.48;rgb=rgb.map((v,i)=>Math.round(v*.42+[130,177,224][i]*.58));strength*=.72;}
-  else if(ty==='snow'){angle-=.36;rgb=rgb.map((v,i)=>Math.round(v*.4+[193,225,255][i]*.6));strength*=.78;}
+  if(ty==='rain'||ty==='storm'){angle+=ty==='storm'?.62:.48;rgb=rgb.map((v,i)=>Math.round(v*.42+[130,177,224][i]*.58));strength*=.72;}
+  else if(ty==='snow'||ty==='blizzard'){angle-=ty==='blizzard'?.5:.36;rgb=rgb.map((v,i)=>Math.round(v*.4+[193,225,255][i]*.6));strength*=.78;}
   else if(ty==='fog'){angle+=.12;rgb=rgb.map((v,i)=>Math.round(v*.55+[211,218,220][i]*.45));strength*=.48;}
   return {angle,rgb,strength};
 }

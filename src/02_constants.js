@@ -40,7 +40,7 @@ const VEH={
   drone:{hp:95,speed:5.4,range:0,interval:0,damage:0,ammo:0,blast:0,trenchDmg:0,armor:0,crew:0,air:true}
 };
 let G=null;
-const WEATHER={clear:{name:'맑음',icon:'☀',sight:1,acc:1,speed:1,work:1},rain:{name:'비',icon:'🌧',sight:.82,acc:.88,speed:.86,work:.82},snow:{name:'눈',icon:'❄',sight:.72,acc:.78,speed:.72,work:.68},fog:{name:'안개',icon:'〰',sight:.52,acc:.76,speed:1,work:1}};
+const WEATHER={clear:{name:'맑음',icon:'☀',sight:1,acc:1,speed:1,work:1},rain:{name:'비',icon:'🌧',sight:.82,acc:.88,speed:.86,work:.82},snow:{name:'눈',icon:'❄',sight:.72,acc:.78,speed:.72,work:.68},fog:{name:'안개',icon:'〰',sight:.52,acc:.76,speed:1,work:1},storm:{name:'폭풍우',icon:'⛈',sight:.66,acc:.8,speed:.8,work:.7},blizzard:{name:'폭설',icon:'🌨',sight:.5,acc:.68,speed:.6,work:.5}};
 function weatherSight(){return WEATHER[G?.weather?.type||'clear'].sight*(G?.weather?.night?.72:1);}
 function weatherAccuracy(){return WEATHER[G?.weather?.type||'clear'].acc*(G?.weather?.night?.84:1);}
 function weatherSpeed(){return WEATHER[G?.weather?.type||'clear'].speed;}

@@ -11,7 +11,7 @@ const post={pulse(a){POST.pulse=Math.max(POST.pulse,a);}};
 const POST_FRAG=`precision highp float;
 in vec2 vTextureCoord;out vec4 finalColor;
 uniform vec4 uInputSize;
-uniform float uTime;uniform float uRain;uniform float uSnow;uniform float uFog;uniform float uWind;
+uniform float uTime;uniform float uRain;uniform float uSnow;uniform float uFog;uniform float uWind;uniform float uStorm;uniform float uBliz;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
 float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<4;i++){v+=a*vn(p);p=p*2.03+vec2(7.1,3.7);a*=0.5;}return v;}
@@ -22,7 +22,7 @@ float rainL(vec2 uv,float t,float dens,float sp,float cols){
 float snowL(vec2 uv,float t,float sc,float sp){
   uv.x+=sin(uv.y*6.0+t*0.7)*0.02+t*0.01*uWind;vec2 g=vec2(uv.x*sc,uv.y*sc*0.6-t*sp);vec2 id=floor(g),f=fract(g)-0.5;
   vec2 o=vec2(h21(id)-0.5,h21(id+3.1)-0.5)*0.5;float r=0.07+0.06*h21(id+9.7);
-  return step(0.775,h21(id+1.7))*smoothstep(r,r*0.35,length(f-o));}
+  return step(0.775-0.33*uBliz,h21(id+1.7))*smoothstep(r,r*0.35,length(f-o));}
 vec4 over(vec4 top,vec4 bot){return top+bot*(1.0-top.a);}   // 미리 곱한 알파
 void main(){
   float asp=uInputSize.x/uInputSize.y;vec2 uv=vec2(vTextureCoord.x*asp,vTextureCoord.y);vec4 o=vec4(0.0);
@@ -30,10 +30,10 @@ void main(){
     float f=fbm(uv*2.2+vec2(uTime*0.02,uTime*0.008))*0.65+fbm(uv*5.0-vec2(uTime*0.03,0.0))*0.35;
     float a=clamp(0.18+f*0.5,0.0,0.75)*uFog;o=over(vec4(vec3(0.78,0.80,0.79)*a,a),o);}
   if(uRain>0.01){
-    float r=rainL(uv,uTime,0.14,2.4,90.0)*0.55+rainL(uv+0.37,uTime,0.15,1.8,60.0)*0.4+rainL(uv+0.71,uTime,0.16,1.3,38.0)*0.3;
+    float r=rainL(uv,uTime,0.14*(1.0+uStorm*1.5),2.4*(1.0+uStorm*.5),90.0)*0.55+rainL(uv+0.37,uTime,0.15*(1.0+uStorm*1.5),1.8*(1.0+uStorm*.5),60.0)*0.4+rainL(uv+0.71,uTime,0.16*(1.0+uStorm*1.5),1.3*(1.0+uStorm*.5),38.0)*0.3;
     float a=clamp(r,0.0,1.0)*0.5*uRain;o=over(vec4(vec3(0.80,0.86,0.94)*a,a),o);}
   if(uSnow>0.01){
-    float s=snowL(uv,uTime,38.0,0.25)+snowL(uv+0.5,uTime,24.0,0.18)*0.9+snowL(uv+0.9,uTime,14.0,0.12);
+    float s=snowL(uv,uTime,38.0,0.25*(1.0+uBliz*1.2))+snowL(uv+0.5,uTime,24.0,0.18*(1.0+uBliz*1.2))*0.9+snowL(uv+0.9,uTime,14.0,0.12*(1.0+uBliz*1.2));
     float a=clamp(s,0.0,1.0)*0.85*uSnow;o=over(vec4(vec3(0.97,0.98,1.0)*a,a),o);}
   finalColor=o;
 }`;
@@ -42,7 +42,7 @@ function wxInit(app,group){
   try{
     if(!POST.on||!PIXI.Filter||!PIXI.GlProgram)return null;
     const f=new PIXI.Filter({glProgram:PIXI.GlProgram.from({vertex:PIXI.defaultFilterVert,fragment:POST_FRAG,name:'trench-weather'}),
-      resources:{wu:{uTime:{value:0,type:'f32'},uRain:{value:0,type:'f32'},uSnow:{value:0,type:'f32'},uFog:{value:0,type:'f32'},uWind:{value:0,type:'f32'}}}});
+      resources:{wu:{uTime:{value:0,type:'f32'},uRain:{value:0,type:'f32'},uSnow:{value:0,type:'f32'},uFog:{value:0,type:'f32'},uWind:{value:0,type:'f32'},uStorm:{value:0,type:'f32'},uBliz:{value:0,type:'f32'}}}});
     const sp=new PIXI.Sprite(PIXI.Texture.WHITE);sp.filters=[f];sp.visible=false;group.addChildAt(sp,0);
     return {sp,f};
   }catch(e){POST.fail=String(e&&e.message||e);console.warn('[POST] 날씨 셰이더 사용 불가:',POST.fail);return null;}
@@ -51,7 +51,7 @@ function wxUpdate(w){
   const F=WFX,on=POST.on&&((F.rain||0)>.02||(F.snow||0)>.02||(F.fog||0)>.02);
   w.sp.visible=on;if(!on)return false;
   w.sp.width=W;w.sp.height=H;
-  const u=w.f.resources.wu.uniforms;u.uTime=F.t||0;u.uRain=F.rain||0;u.uSnow=F.snow||0;u.uFog=F.fog||0;u.uWind=.4;
+  const u=w.f.resources.wu.uniforms;u.uTime=F.t||0;u.uRain=F.rain||0;u.uSnow=F.snow||0;u.uFog=F.fog||0;u.uWind=.4+.9*(F.storm||0)+.7*(F.bliz||0);u.uStorm=F.storm||0;u.uBliz=F.bliz||0;
   return true;
 }
 // ---- 열기 아지랑이 / 충격파: 작은 사각형만 Canvas2D 로 ----

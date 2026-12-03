@@ -2,8 +2,9 @@
 TEAM_COL[9]='#a89878';              // 민간인 (팀 번호 9: 어느 팀에도 속하지 않음)
 const PANIC={hpFrac:.3,tick:1,t:0,surr:6,civSurr:8};
 function weatherSeverity(){
-  const w=G.weather.type;let s=w==='snow'?.7:w==='rain'?.5:w==='fog'?.4:0;
-  if(G.weather.night)s+=.3;return s;
+  const w=G.weather.type;let s={fog:.1,rain:.5,snow:.3,storm:1,blizzard:.8}[w]||0;
+  if(G.weather.night)s=Math.ceil(s*15-1e-9)/10;   // 밤: 1.5배(0.1 단위 올림)
+  return s;
 }
 function teamHasMedbay(team){for(const o of G.obSet)if(o.type==='medbay'&&!o.natural&&o.team===team)return true;return false;}
 function dropCommitments(u){

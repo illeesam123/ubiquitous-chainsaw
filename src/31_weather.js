@@ -1,15 +1,15 @@
 // ================= 날씨 이펙트 =================
 // 날씨가 바뀌면 효과가 서서히 번지고 사라진다 (rain/snow/fog/night 는 0~1 강도).
-const WFX={rain:0,snow:0,fog:0,night:0,acc:0,flash:0,nextFlash:6,t:0,last:0,nc:null,nx:null};
+const WFX={rain:0,snow:0,fog:0,storm:0,bliz:0,night:0,acc:0,flash:0,nextFlash:6,t:0,last:0,nc:null,nx:null};
 const wmod=(a,b)=>((a%b)+b)%b;
 function updateWfx(){
   const now=performance.now(),dt=Math.min(.1,(now-(WFX.last||now))/1000);WFX.last=now;
   if(!G||!G.weather)return;
   WFX.t+=dt;
-  const ty=G.weather.type,tg={rain:ty==='rain'?1:0,snow:ty==='snow'?1:0,fog:ty==='fog'?1:0,night:G.weather.night?1:0};
+  const ty=G.weather.type,tg={rain:ty==='rain'||ty==='storm'?1:0,snow:ty==='snow'||ty==='blizzard'?1:0,fog:ty==='fog'?1:0,storm:ty==='storm'?1:0,bliz:ty==='blizzard'?1:0,night:G.weather.night?1:0};
   for(const k in tg){const d=tg[k]-WFX[k],r=(k==='night'?.16:.4)*dt;WFX[k]+=Math.abs(d)<r?d:Math.sign(d)*r;}
   WFX.acc=clamp(WFX.acc+(WFX.snow>.5?.03:-(.01+(WFX.rain>.5?.03:0)))*dt,0,1);
-  if(WFX.rain>.6){WFX.nextFlash-=dt;if(WFX.nextFlash<=0){WFX.flash=1;WFX.nextFlash=8+Math.random()*16;}}
+  if(WFX.rain>.6&&(WFX.storm>.3||WFX.rain>.6)){WFX.nextFlash-=dt;if(WFX.nextFlash<=0){WFX.flash=1;WFX.nextFlash=(8+Math.random()*16)*(1-.65*WFX.storm);}}
   WFX.flash=Math.max(0,WFX.flash-dt*2.2);
 }
 // 쌓인 눈: 지면 타일 위에 불규칙한 흰 덮개. 참호·구덩이·물·동굴 입구·다리처럼 지면 모양이 바뀐 곳은 덮지 않고,
@@ -60,7 +60,7 @@ function drawRainLayers(){
   const Ls=[{n:40,sp:880,len:28,a:.30,w:1.25},{n:35,sp:660,len:18,a:.23,w:1},{n:30,sp:480,len:11,a:.16,w:.8}];
   cx.lineCap='round';
   for(let l=0;l<3;l++){
-    const q=Ls[l],n=Math.floor(q.n*sc);
+    const q=Ls[l],n=Math.floor(q.n*sc*(1+WFX.storm));
     cx.strokeStyle=`rgba(196,212,226,${q.a*k})`;cx.lineWidth=q.w;cx.beginPath();
     for(let i=0;i<n;i++){
       const x=wmod(hsh(i,l*3+1)*(W+160)-t*q.sp*.27,W+160)-80,y=wmod(hsh(i,l*3+2)*(H+80)+t*q.sp,H+80)-40;
@@ -75,7 +75,7 @@ function drawSnowLayers(){
   const t=WFX.t,sc=clamp(W*H/(1280*700),.5,2);
   const Ls=[{n:40,sp:24,r:1.1,a:.5,sw:14},{n:28,sp:42,r:1.9,a:.7,sw:22},{n:17,sp:68,r:2.9,a:.88,sw:34}];
   for(let l=0;l<3;l++){
-    const q=Ls[l],n=Math.floor(q.n*sc);
+    const q=Ls[l],n=Math.floor(q.n*sc*(1+.8*WFX.bliz));
     cx.fillStyle=`rgba(247,249,252,${q.a*k})`;cx.beginPath();
     for(let i=0;i<n;i++){
       const x=wmod(hsh(i,l*2+5)*(W+90)+Math.sin(t*.8+i*1.7)*q.sw-t*q.sp*.4,W+90)-45,y=wmod(hsh(i,l*2+6)*(H+60)+t*q.sp,H+60)-30;
@@ -153,8 +153,8 @@ function nightPass(){
 function drawWeatherOverlay(){
   if(!G||!G.weather)return;
   // 색조: 비는 차갑고 어둡게, 눈은 밝고 푸르게
-  if(WFX.rain>.02){cx.globalCompositeOperation='multiply';cx.fillStyle=`rgba(150,168,184,${.5*WFX.rain})`;cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';}
-  if(WFX.snow>.02){cx.fillStyle=`rgba(214,226,238,${.14*WFX.snow})`;cx.fillRect(0,0,W,H);}
+  if(WFX.rain>.02){cx.globalCompositeOperation='multiply';cx.fillStyle=`rgba(${150-30*WFX.storm},${168-30*WFX.storm},${184-20*WFX.storm},${(.5+.2*WFX.storm)*WFX.rain})`;cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';}
+  if(WFX.snow>.02){cx.fillStyle=`rgba(214,226,238,${(.14+.1*WFX.bliz)*WFX.snow})`;cx.fillRect(0,0,W,H);}
   drawFogLayers();
   nightPass();
   drawRainLayers();

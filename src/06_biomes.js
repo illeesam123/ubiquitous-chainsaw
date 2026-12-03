@@ -33,7 +33,7 @@ function terrainSpeed(x,y){
 }
 function pickWeather(prev){
   const b=G.biome;
-  let o=b==='swamp'?['clear','rain','fog','fog','rain']:b==='snow'?['clear','snow','snow','fog']:b==='arid'?['clear','clear','clear','fog']:['clear','rain','snow','fog'];
+  let o=b==='swamp'?['clear','rain','fog','fog','rain','storm']:b==='snow'?['clear','snow','snow','fog','blizzard']:b==='arid'?['clear','clear','clear','fog']:['clear','rain','snow','fog','storm','blizzard'];
   const f=o.filter(x=>x!==prev);return f[Math.floor(Math.random()*f.length)];
 }
 function drawWaterTile(x,y,i){

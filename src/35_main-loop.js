@@ -1,6 +1,6 @@
 // ================= 시작 / 루프 =================
 function startGame(cfg){
-  lastCfg=cfg;closeShop();shopSig='';WFX.rain=WFX.snow=WFX.fog=WFX.night=WFX.acc=0;
+  lastCfg=cfg;closeShop();shopSig='';WFX.rain=WFX.snow=WFX.fog=WFX.storm=WFX.bliz=WFX.night=WFX.acc=0;
   controlGroups=Array.from({length:5},()=>[]);
   newGame(cfg);
   $('lobby').hidden=true;$('over').hidden=true;

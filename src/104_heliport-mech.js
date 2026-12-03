@@ -150,7 +150,7 @@ function armoryBlaze(o){
   return r;};}
 // ---- AI 진영: 헬리패드 재건 + 정비원 구매 ----
 // AI 명령이 정비원을 전선·작업으로 끌고 가지 않도록 AI 팀 정비원은 명령 대상에서 뺀다(스스로 수리만 한다).
-const noAiMech=us=>Array.isArray(us)?us.filter(u=>!(u.mech&&u.team!==0)):us;
+const noAiMech=us=>Array.isArray(us)?us.filter(u=>!(u.mech&&G.teams[u.team]&&!G.teams[u.team].human)):us;
 for(const nm of ['orderTasks','orderMove','orderMoveL','orderGarrison']){
   const f=globalThis[nm]||(0,eval)(`typeof ${nm}==='function'?${nm}:null`);
   if(typeof f!=='function')continue;

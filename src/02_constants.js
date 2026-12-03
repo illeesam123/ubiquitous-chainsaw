@@ -1,6 +1,22 @@
 // ================= 상수 / 정의 =================
 const TEAM_COL=['#4f8fd6','#d9534f','#e0a82e','#a56bd6','#f2f2f2'];   // 5인 개인전의 5번째 팀은 흰색
-const TEAM_NAME=['아군','적군 A','적군 B','적군 C','적군 D'];
+const TEAM_NAME=['아군','적군 A','적군 B','적군 C','적군 D'];   // AI 성향이 정해지기 전(로비·초기)의 임시 이름
+// ---- AI 특성(성향) 표: 표기 이름·설명·추첨 가중치는 여기 한 곳에서 바꾼다 ----
+const AITRAIT={
+  aggressive:{name:'공세형',desc:'빠르게 몰아붙이는 공격 위주. 돌격 전술을 자주 쓰고 수비 병력은 적게 둔다.',w:.2},
+  defensive:{name:'수비형',desc:'참호·기관총·벙커로 진지를 굳히고 천천히 진군한다.',w:.2},
+  tricky:{name:'교란형',desc:'덤불 매복과 측면 우회로 허를 찌른다.',w:.2},
+  balanced:{name:'균형형',desc:'정면·측면·매복을 고르게 섞는 표준형.',w:.2},
+  swarm:{name:'군집형',desc:'폭발 드론을 대량 생산해 한꺼번에 적진에 돌입시킨다.',w:.2}
+};
+// ---- 표기 이름 형식: 이름을 바꾸고 싶으면 이 함수들만 고치면 된다 ----
+//   trait: 특성 이름 · dup: 같은 특성이 둘 이상일 때 구분용 알파벳('A','B',…) 또는 ''
+const TEAMNAME={
+  player:()=>'아군',
+  auto:trait=>`아군 · 자동(${trait})`,          // 플레이어가 자동 전투를 켠 경우
+  enemy:(trait,dup)=>dup?`${trait} ${dup}`:trait,   // 예: '공세형', 같은 특성이 둘이면 '공세형 A'
+  ally:(trait,dup)=>dup?`동맹 ${trait} ${dup}`:`동맹 ${trait}`   // 동맹 되찾기 모드
+};
 const SPEED=2.1, DIG_WORK=4, MAXW=5, VIS_R=9.5;
 const RIFLE={dmg:14,int:.95,range:8,cost:.5,acc:.9};
 const RK=['money','bullets','metal','wood'];

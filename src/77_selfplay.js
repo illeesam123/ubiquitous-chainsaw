@@ -283,7 +283,7 @@ checkEnd=function(){if(SP.active)return;return _checkEndSP();};
 // ---------- 켜 둔 동안(플레이 중에도) 자동 학습 ----------
 // 보이지 않는 iframe 안에 같은 게임을 하나 더 띄워 고속·저비중으로 학습한다(게임 상태 G 는 iframe 마다 따로라 플레이와 충돌하지 않는다).
 // 종료는 한쪽이 전멸(승리 조건)할 때. 결과는 같은 localStorage 로 공유하고, 판이 끝날 때마다 postMessage 로 결과 카드를 띄운다.
-const SPNAME={aggressive:'공세형',defensive:'수비형',tricky:'교란형',balanced:'균형형',swarm:'군집형'};
+const SPNAME=Object.fromEntries(Object.entries(AITRAIT).map(([k,v])=>[k,v.name]));
 const SPW=/[?&]spworker=1/.test(location.search);
 SP.worker=SPW;SP.auto=false;SP.load=25;   // load: 백그라운드 CPU 비중(%)
 function spWorkerPost(o){try{if(SPW)parent.postMessage(Object.assign({sp:1},o),'*');}catch(e){}}

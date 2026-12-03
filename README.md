@@ -13,7 +13,7 @@ npm run dist         # 설치 파일 생성 (Windows NSIS / macOS dmg / Linux Ap
 브라우저만으로 실행하려면 `npm run build` 후 `dist/index.html`을 열면 됩니다.
 
 ## 구조
-- `src/NN_이름.js` — 기능별 모듈 (63개). 실행 순서는 `src/MANIFEST.json`이 정합니다.
+- `src/<영역>/<이름>.js` — 기능별 모듈 (45개, 8개 영역 폴더). 실행 순서는 `src/MANIFEST.json`이 정합니다. 이 문서의 `NN_이름.js` 표기는 합치기 전 원래 파일명이며, 아래 '모듈 구성' 표와 각 파일의 `/* ---- NN_이름.js ---- */` 구분선으로 찾을 수 있습니다.
   - 데이터/생성: constants, util, map-gen, biomes, nature-buildings, special-seeds
   - 시뮬레이션: pathfinding, tasks, units-world, combat, vehicles, medical, demolition, roads, armory-explosives
   - AI: ai-brain, trench-ext, ai-advanced (자경단 대응·위협 지도·역할·수송·전술 학습)
@@ -39,12 +39,12 @@ npm run dist         # 설치 파일 생성 (Windows NSIS / macOS dmg / Linux Ap
 
 ## 게임플레이 모듈 메모
 - `43_endgame.js`: 최종 페이즈(pit 브금·적 방향 화살표+비프), 기지 몰락(회색 처리·헬기 중단)
-- `25_vehicle-draw.js`·`63_militia-drops.js`: 전차·헬기 SVG 굽기용 그리기(게임 빌드 제외) / 민간인 스프라이트 재사용(회색·모자 없음), 자경단(검은 민간인), 무기·투척물 드롭
+- `render/vehicle-draw.js`(구 25)·`sim/militia.js`(구 63): 전차·헬기 SVG 굽기용 그리기(게임 빌드 제외) / 민간인 스프라이트 재사용(회색·모자 없음), 자경단(검은 민간인), 무기·투척물 드롭
 - `44_panic-civilians.js`: 패닉(저체력+의료막사 없음/악천후 → 투항·자결), 민간인(마을 주변 배회, 발각 시 근접전·무장 전투·투항·도주)
 - `18_ai-brain.js`: AI 성향(aggressive/defensive/tricky/balanced)과 전술(정면·돌격·우회·덤불 매복)
 
 ## 새 기능 추가
-1. `src/`에 `NN_기능.js`를 만들고 `MANIFEST.json`에 추가
+1. `src/<영역>/`에 기능 파일을 만들거나 비슷한 기존 파일에 이어 붙이고 `MANIFEST.json`에 추가
 2. 기존 함수를 확장할 땐 `const _old=fn; fn=function(...){...}` 래퍼 패턴을 쓰고 있음 (도로·무기고 모듈 참고)
 
 ## 알려진 한계 / 다음 단계
@@ -475,3 +475,54 @@ Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충
 ## AI 특성 표기 · 플레이어 자동 전투 (`src/107_ai-traits.js`)
 - **표기 이름 한 곳 관리**: `src/02_constants.js` 의 `AITRAIT`(특성별 이름·설명·추첨 가중치)와 `TEAMNAME`(이름 형식 함수)만 고치면 HUD·종료 메시지·자기대전 로그의 이름이 모두 바뀐다. 적은 이제 `공세형 / 수비형 / 교란형 / 균형형 / 군집형`으로 표기되고, 같은 특성이 둘 이상이면 `공세형 A`처럼 구분한다(동맹 되찾기: `동맹 수비형`). 특성은 깃발 배치 직전에 정해져 시작 화면부터 보인다.
 - **자동 전투**: 상단 `수동 지휘 / 자동 · 특성` 선택으로 아군을 AI 에게 맡긴다(수비전·맵 편집 제외). 선택한 특성의 파츠·전술·경제·상점 구매를 그대로 쓰며, 이름은 `아군 · 자동(공세형)`. `수동 지휘`로 언제든 되돌린다. API: `autoBattleSet('aggressive'|…|null)`.
+
+
+## 모듈 구성 (폴더·병합)
+
+108개로 흩어져 있던 모듈을 영역 폴더(core·world·sim·ai·modes·ui·render·audio)의 45개 파일로 합쳤다. 합치기 전 `tools`로 각 모듈이 **로드 시점에** 하는 일(래퍼 재할당, 전역 쓰기, 이벤트 등록, DOM 접근, 로드 시점 호출이 간접으로 읽는 `const/let`)을 정적 분석해, 원래 실행 순서가 바뀌면 동작이 달라지는 모듈 쌍은 순서를 유지하도록 묶었다. 그래서 영역당 파일 하나로 완전히 합치지 못하고 일부(예: `ui/panels`와 `ui/panels-loading`)는 나뉘어 있다. 순서를 바꾸면 안 되는 래퍼 체인(`stepShells`·`hurt`·`taskCheck`·`drawWeatherOverlay` 등)이 영역을 가로지르기 때문이다.
+
+- `src/core/core.js` ← 00_assets, 01_preamble, 02_constants, 03_util
+- `src/world/map.js` ← 04_map-gen, 05_nature-buildings, 06_biomes, 07_pathfinding, 08_flags
+- `src/sim/structures.js` ← 09_shop-heli
+- `src/sim/units.js` ← 10_medical, 12_vehicles, 14_units-world, 15_commands, 47_unit-gear
+- `src/sim/tasks.js` ← 11_tasks, 17_trench-ext, 38_demolition
+- `src/render/draw.js` ← 19_render, 20_draw-obstacles, 23_overlay, 24_draw-3d, 26_draw-truck, 27_draw-mortar, 28_draw-medbay, 29_draw-heli, 60_struct-looks
+- `src/ui/input.js` ← 21_ui-state, 22_input
+- `src/render/vehicle-draw.js` ← 25_vehicle-draw
+- `src/ui/panels.js` ← 32_minimap, 33_shop-ui, 34_hud
+- `src/modes/game-modes.js` ← 35_main-loop
+- `src/audio/audio.js` ← 36_music, 37_sfx, 106_ambience
+- `src/world/places.js` ← 39_special-seeds
+- `src/world/terrain.js` ← 40_roads, 51_ladders
+- `src/sim/combat.js` ← 13_combat, 41_armory-explosives
+- `src/sim/units-transport.js` ← 61_transport
+- `src/ai/brain.js` ← 18_ai-brain, 64_ai-advanced, 70_ai-parts
+- `src/modes/modes-endgame.js` ← 43_endgame
+- `src/render/weather.js` ← 31_weather, 45_visual-fx
+- `src/render/svg.js` ← 42_svg-sprites, 46_sprites-extra, 74_svg-fx
+- `src/sim/civilians.js` ← 44_panic-civilians
+- `src/world/terrain-layers.js` ← 48_layers, 54_bridges
+- `src/render/gl.js` ← 30_fx, 49_pixi, 101_lightmap
+- `src/ui/panels-loading.js` ← 50_loading
+- `src/modes/defense.js` ← 52_defense
+- `src/world/terrain-ores.js` ← 53_ores
+- `src/ui/settings.js` ← 55_settings
+- `src/ui/mapedit.js` ← 56_mapedit
+- `src/sim/weapons.js` ← 57_weapons, 57a_armor, 91_sentry-target, 94_weapon-gl
+- `src/ui/menus.js` ← 58_menus
+- `src/sim/structures-structs.js` ← 59_structs, 72_workshop-drone
+- `src/sim/militia.js` ← 63_militia-drops
+- `src/modes/reclaim.js` ← 65_reclaim
+- `src/ai/economy.js` ← 66_ai-economy, 67_ai-avoid, 76_ai-goal-gather, 79_swarm-econ, 88_ai-eco-unlimited
+- `src/sim/mines-balance.js` ← 68_lmg-suppress, 80_mines, 86_balance
+- `src/ai/operations.js` ← 69_ai-sniper, 75_ai-drone-rush, 82_ai-structs, 83_ai-hunt, 85_ai-motorpool, 87_ai-heli-mines
+- `src/ai/selfplay.js` ← 77_selfplay, 78_selfplay-ui
+- `src/sim/units-extra.js` ← 81_vehicles2, 84_veh-unlock, 93_idle-tinker
+- `src/world/places-fortress.js` ← 71_fortress, 95b_factions, 96_camps
+- `src/render/svg-fx.js` ← 73_svg-misc, 97_camp-fx, 103_trench-svg
+- `src/render/lighting.js` ← 89_light-quality, 90_directional-surfaces
+- `src/ui/layers.js` ← 92_ui-layers
+- `src/sim/structures-extra.js` ← 95_drone-molotov, 104_heliport-mech
+- `src/render/vfx-scene.js` ← 98_vfx, 99_post, 100_perf, 102_scene
+- `src/ui/range-ring.js` ← 105_range-ring
+- `src/ai/traits.js` ← 107_ai-traits

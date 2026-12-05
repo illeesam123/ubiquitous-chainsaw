@@ -274,3 +274,79 @@ commsUi();
   $('shDrop').disabled=!ok||dcd>0;$('shBomb').disabled=!ok||bcd>0;$('shNapalm').disabled=!ok||ncd>0;
   $('cmInfo').textContent=ok?`낙하 ${CALLC.drop.chuteT}초 동안 무방비 · 폭격은 ${CALLC.bomb.delay}초 뒤 직선 ${CALLC.bomb.shells}발(발당 ${CALLC.bomb.shell}). 적 SAM 근처면 일부 요격 · 네이팜은 직선 화염 지대`:'건설 메뉴에서 교신 막사를 지으면 쓸 수 있습니다';
 };}
+
+// ================================================================
+// AI 진영: 교신 막사 건설 · 폭격/네이팜 · 공수 증원
+// ================================================================
+// 여유 자금이 있을 때만 쓴다(기본 구매·건설을 막지 않도록 예비비를 남긴다).
+const AICALL={build:{reserve:400,minPop:12},bomb:{reserve:250,min:4},napalm:{reserve:250,min:3},drop:{reserve:450,every:50,minPop:8,maxPop:70,maxN:6,safe:8}};
+function aiBuildComms(T){
+  if((T.commsTry||0)>G.time)return;T.commsTry=G.time+10;
+  if(!T.flag||T.res.money<OB.comms.cost.money+AICALL.build.reserve||!canAfford(T,OB.comms.cost))return;
+  let best=null,bd=1e9;const fl=T.flag;
+  for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){
+    const x=fl.x+dx,y=fl.y+dy,d=Math.hypot(dx,dy);if(d>=bd)continue;
+    if(taskCheck(T.id,'build',x,y,'comms'))continue;best=[x,y];bd=d;
+  }
+  if(!best)return;
+  const free=G.units.filter(u=>u.team===T.id&&!u.dead&&!u.mech&&u.state==='idle'&&!u.task&&!(u.queue&&u.queue.length)).slice(0,3);
+  if(!free.length)return;
+  const t=getTask(T.id,'build',best[0],best[1],'comms',true);if(t)orderTasks(free,[t]);
+}
+// 적 병력(+거점 구조물)이 가장 많이 걸리는 (중심, 방향) 을 찾는다
+function aiLineTarget(T,kind){
+  const d=CALLC[kind],offs=bombOffsets(kind),L=offs[offs.length-1]+.6,w=d.blast;
+  const foes=[];
+  for(const u of G.units)if(!u.dead&&u.team>=0&&u.state!=='crew'&&!isAllyT(u.team,T.id))foes.push([u.x,u.y,1]);
+  if(kind==='bomb')for(const o of G.obSet)if(!o.natural&&o.team>=0&&!isAllyT(o.team,T.id)&&['bunker','tower','mg','mortar','armory','heliport','comms'].includes(o.type))foes.push([o.x+o.size/2,o.y+o.size/2,.6]);
+  if(foes.length<2)return null;
+  const cand=foes.length>24?foes.filter(()=>Math.random()<24/foes.length):foes;
+  let best=null,bs=0;
+  for(const c of cand)for(let k=0;k<12;k++){
+    const a=k*Math.PI/6+(Math.random()-.5)*.1,dx=Math.cos(a),dy=Math.sin(a);let sc=0;
+    for(const f of foes){const rx=f[0]-c[0],ry=f[1]-c[1],al=rx*dx+ry*dy,pe=Math.abs(-rx*dy+ry*dx);if(Math.abs(al)<=L&&pe<=w)sc+=f[2];}
+    if(sc>bs){bs=sc;best={x:Math.floor(c[0]),y:Math.floor(c[1]),ang:a,score:sc};}
+  }
+  return best;
+}
+// 공수: 아군 전선 가까이, 적과는 safe 칸 이상 떨어진 곳(낙하 중 무방비라서)
+function aiDropSpot(T){
+  const mine=G.units.filter(u=>u.team===T.id&&!u.dead&&!u.mech&&u.state!=='crew');
+  const foes=G.units.filter(u=>u.team>=0&&!u.dead&&!isAllyT(u.team,T.id));
+  const ef=G.teams.find(t=>t&&!t.dead&&t.id!==T.id&&!isAllyT(t.id,T.id)&&t.flag);
+  const base=(T.ai&&T.ai.mode==='defend'||!ef)?T.flag:(mine.length?mine.reduce((a,u)=>(!ef||Math.hypot(u.x-ef.flag.x,u.y-ef.flag.y)<Math.hypot(a.x-ef.flag.x,a.y-ef.flag.y)?u:a),mine[0]):T.flag);
+  if(!base)return null;
+  const bx=base.x,by=base.y;let best=null,bs=-1e9;
+  for(let k=0;k<40;k++){
+    const a=Math.random()*6.283,r=3+Math.random()*7,x=Math.floor(bx+Math.cos(a)*r),y=Math.floor(by+Math.sin(a)*r);
+    if(!inb(x,y)||!passable(x,y)||G.tt[y*G.w+x]===2||G.trench[y*G.w+x]===255)continue;
+    let md=99;for(const f of foes)md=Math.min(md,Math.hypot(f.x-x-.5,f.y-y-.5));
+    if(md<AICALL.drop.safe)continue;
+    const sc=ef?-Math.hypot(x-ef.flag.x,y-ef.flag.y):0;if(sc>bs){bs=sc;best=[x,y];}
+  }
+  return best;
+}
+function aiCallNote(T,msg){const H=G.teams[0];if(H&&H.human&&T.id!==0&&!isAllyT(T.id,0))toast(msg);}
+function aiPartComms(T){
+  if(!T.ai||T.dead)return;
+  const pop=popOf(T.id)+pendingRecruits(T);
+  if(!hasComms(T.id)){if(pop>=AICALL.build.minPop)aiBuildComms(T);return;}
+  if(G.time<120)return;
+  const m=T.res.money;
+  // 폭격 / 네이팜
+  for(const kind of ['bomb','napalm']){
+    const c=CALLC[kind],r=AICALL[kind];
+    if(callCd(T,kind)>0||m<c.cost.money+r.reserve||T.res.bullets<c.cost.bullets)continue;
+    const tg=aiLineTarget(T,kind);
+    if(tg&&tg.score>=r.min&&callBomb(T.id,tg.x,tg.y,tg.ang,kind)===null){aiCallNote(T,kind==='napalm'?'적이 네이팜 폭격을 요청했습니다!':'적이 폭격을 요청했습니다!');return;}
+  }
+  // 공수 증원
+  if(callCd(T,'drop')>0||(T.aiDropAt||0)>G.time||pop<AICALL.drop.minPop||pop>AICALL.drop.maxPop)return;
+  const n=Math.min(AICALL.drop.maxN,SHOP.popCap-pop,Math.floor((m-AICALL.drop.reserve)/CALLC.drop.cost));
+  if(n<3)return;
+  const sp=aiDropSpot(T);if(!sp)return;
+  const a=Math.random()*6.283;
+  if(callDrop(T.id,n,sp[0],sp[1],a)===null){T.aiDropAt=G.time+AICALL.drop.every;aiCallNote(T,'적 공수부대가 낙하합니다!');}
+}
+aiPart('comms',{name:'교신 요청',desc:'여유 자금이 있으면 교신 막사를 짓고, 적이 밀집하면 폭격·네이팜을, 병력이 부족하면 공수 증원을 요청한다.',run:aiPartComms,every:3});
+{const _ids2=aiPartIds;aiPartIds=function(T){const r=_ids2.apply(this,arguments);return (r.length&&!r.includes('comms'))?r.concat('comms'):r;};}

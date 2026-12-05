@@ -528,6 +528,7 @@ function drawObFull(o){
   }else if(t==='mg'){drawHescoOb(o,occ,L);
   }else if(t==='mortar'){drawMortarOb(o,occ,L);
   }else if(t==='armory'){drawArmoryOb(o,L);
+  }else if(t==='comms'){drawCommsOb(o,L);
   }else if(t==='medbay'){drawMedbayOb(o,occ,L);
   }else if(t==='bunker'){
     const a=x0+.1,b=x1-.1,c=y0+.1,d=y1-.1,H=17,Hr=22;

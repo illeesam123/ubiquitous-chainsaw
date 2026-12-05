@@ -44,5 +44,6 @@
   "src/render/vfx-scene.js",
   "src/ui/range-ring.js",
   "src/ai/traits.js",
-  "src/sim/vehicles-sea.js"
+  "src/sim/vehicles-sea.js",
+  "src/sim/comms.js"
 ]

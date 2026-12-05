@@ -48,12 +48,12 @@ class SvgRec{
 function sprBounds(x,y,w,h){return `<rect id="bounds" x="${x}" y="${y}" width="${w}" height="${h}" fill="#000" fill-opacity="0"/>`;}
 function f(v){return Math.round(v*100)/100;}
 const SPR={files:0,map:new Map(),buckets:[.36,.5,.7,1,1.25,1.5,2,3],bakes:0,hits:0,miss:0,on:true};
-const SPR_TYPES=new Set(['tree','rock','house','apartment','warehouse','shed','ruin','rubble','rubble2','rubble3','fence','wire','sandbag','crate','bunker','tower','mg','medbay','armory','mortar']);
+const SPR_TYPES=new Set(['tree','rock','house','apartment','warehouse','shed','ruin','rubble','rubble2','rubble3','fence','wire','sandbag','crate','bunker','tower','mg','medbay','armory','comms','mortar']);
 const SPR_LV=new Set(['tower','mg','mortar','medbay','sandbag']);   // 강화 단계(lv)별로 모양이 다른 구조물 (키의 마지막 칸)
 const SPR_LINEAR=new Set(['fence','wire','sandbag']);
 const SPR_BIOME=new Set(['tree']);                       // 바이옴별 디자인이 의도된 종류 (그 외는 전부 'plain' 기본 디자인 하나만 사용)
 const SPR_DMG=new Set(['house','apartment','warehouse','shed','ruin']); // 파손 단계가 그림에 반영되는 종류
-const SPR_UNIFORM=new Set(['bunker','tower','mg','medbay','armory','mortar']); // 변형 없는 고정 디자인
+const SPR_UNIFORM=new Set(['bunker','tower','mg','medbay','armory','comms','mortar']); // 변형 없는 고정 디자인
 const SPR_MIRID=new Set(['tree','rock','crate','rubble','rubble2','rubble3']); // 무늬(id) 절반을 좌우반전으로 대체
 const SPR_OCC=new Set(['house','apartment','warehouse','shed','ruin']);        // 병사가 들어가면 창문 오버레이(occ/occt)를 얹는 건물
 const SPR_DIR='assets/sprites/';

@@ -9,7 +9,9 @@
 const CALLC={
   drop:{cost:90,chuteT:6,scatter:1.6,cd:10,max:10,dmgMul:1.5},
   bomb:{cost:{money:1000,bullets:900},shells:10,gap:1.8,delay:3.5,flight:.6,shell:150,blast:1.45,trenchDmg:105,
-        samRange:20,samP:.06,samCap:.15,airMul:.35,airBlast:.7}
+        samRange:20,samP:.06,samCap:.15,airMul:.35,airBlast:.7},
+  // 네이팜: 자체 피해 없이, 비행기가 지나간 선을 따라 화염 지대(지속 피해는 화염 지대 규칙)를 남긴다
+  napalm:{cost:{money:600,bullets:200},shells:10,gap:1.7,delay:3.5,blast:1.7,fireT:28,cd:45}
 };
 OB.comms={n:'교신 막사',size:2,hp:420,absorb:.55,block:true,demo:14,build:36,cost:{money:100,wood:34,metal:46}};
 OBDESC.comms='지원을 요청하는 무전 막사. 있으면 보급 상점에서 공수부대 호출(낙하산 병력)과 폭격 요청을 쓸 수 있습니다.';
@@ -49,20 +51,21 @@ function callDrop(team,n,tx,ty,ang){
   if(team===0)toast('수송기 접근 중 — 곧 낙하합니다','ok');
   return null;
 }
-function bombOffsets(){const d=CALLC.bomb,o=[];for(let i=0;i<d.shells;i++)o.push((i-(d.shells-1)/2)*d.gap);return o;}
-function callBomb(team,tx,ty,ang){
-  const T=G.teams[team],d=CALLC.bomb;
+function bombOffsets(kind){const d=CALLC[kind||'bomb'],o=[];for(let i=0;i<d.shells;i++)o.push((i-(d.shells-1)/2)*d.gap);return o;}
+function callBomb(team,tx,ty,ang,kind){
+  kind=kind||'bomb';
+  const T=G.teams[team],d=CALLC[kind];
   if(!hasComms(team))return '교신 막사가 필요합니다';
-  if(callCd(T,'bomb')>0)return `재호출 대기 ${Math.ceil(callCd(T,'bomb'))}초`;
+  if(callCd(T,kind)>0)return `재호출 대기 ${Math.ceil(callCd(T,kind))}초`;
   if(!inb(tx,ty))return '맵 안의 타일을 고르세요';
   if(!canAfford(T,d.cost))return '달러·총알이 부족합니다';
-  pay(T,d.cost);callSetCd(T,'bomb');
+  pay(T,d.cost);callSetCd(T,kind);
   ang=ang||0;
-  const dur=2.2,spd=34/dur,sched=bombOffsets().map(o=>d.delay+o/spd-d.flight);   // 그림자가 그 자리를 지나는 순간 탄이 떨어지도록
-  (G.bombs=G.bombs||[]).push({team,x:tx+.5,y:ty+.5,ang,t:0,sched,fired:0,side:Math.random()<.5?1:-1});
+  const dur=2.2,spd=34/dur,sched=bombOffsets(kind).map(o=>d.delay+o/spd-(kind==='bomb'?d.flight:0));   // 그림자가 그 자리를 지나는 순간 탄이 떨어지도록
+  (G.bombs=G.bombs||[]).push({team,kind,x:tx+.5,y:ty+.5,ang,t:0,sched,fired:0,side:Math.random()<.5?1:-1});
   sfx('alarm',tx+.5,ty+.5);
   callFly(tx+.5,ty+.5,dur,null,d.delay,ang);
-  if(team===0)toast('폭격 요청 접수 — 곧 직선으로 포격이 시작됩니다','ok');
+  if(team===0)toast(kind==='napalm'?'네이팜 폭격 접수 — 곧 불길이 지나갑니다':'폭격 요청 접수 — 곧 직선으로 포격이 시작됩니다','ok');
   return null;
 }
 // 근방의 (호출 팀에 적대적인) SAM 터렛
@@ -75,8 +78,19 @@ function samNear(team,x,y){
   }
   return out;
 }
+function napalmDrop(b,tx,ty){
+  const d=CALLC.napalm,B=CALLC.bomb,sams=samNear(b.team,b.x,b.y),air=sams.length&&Math.random()<Math.min(B.samCap,B.samP*sams.length);
+  let r=d.blast,t=d.fireT;
+  if(air){   // 공중 요격: 불길이 흩어져 작고 짧게 탄다
+    r*=.6;t*=.4;const s=sams[(Math.random()*sams.length)|0];
+    fxPush({k:'trace',x1:s.x+.5,y1:s.y+.5,x2:tx,y2:ty,t:0,d:.3});sfx('mortar',s.x+.5,s.y+.5);s.muz=.25;s.aim=Math.atan2(ty-s.y,tx-s.x);
+  }
+  (G.zones=G.zones||[]).push({kind:'fire',team:b.team,x:tx,y:ty,r,t,tick:.3,seed:Math.random()*9});
+  fxPush({k:'boom',x:tx,y:ty,t:0,d:.5});if(Math.random()<.4)sfx('boom',tx,ty);
+}
 function bombShell(b,off){
   const d=CALLC.bomb,tx=b.x+Math.cos(b.ang)*off,ty=b.y+Math.sin(b.ang)*off;
+  if(b.kind==='napalm')return napalmDrop(b,tx,ty);
   const sams=samNear(b.team,b.x,b.y),p=Math.min(d.samCap,d.samP*sams.length),air=sams.length&&Math.random()<p;
   const px=-Math.sin(b.ang)*b.side,py=Math.cos(b.ang)*b.side,sx=tx+px*24,sy=ty+py*24;
   let def={shell:d.shell,trenchDmg:d.trenchDmg,blast:d.blast,vehicle:true};
@@ -110,9 +124,8 @@ function drawPlaneShadow(f){
 function stepCalls(dt){
   stepFly(dt);
   if(!G.bombs||!G.bombs.length)return;
-  const offs=bombOffsets();
   for(const b of G.bombs){
-    b.t+=dt;
+    const offs=bombOffsets(b.kind);b.t+=dt;
     while(b.fired<offs.length&&b.t>=b.sched[b.fired]){bombShell(b,offs[b.fired]);b.fired++;}
     if(b.fired>=offs.length)b.done=true;
   }
@@ -196,15 +209,15 @@ function callStart(kind){
   if(!hasComms(0)){toast('교신 막사를 먼저 지으세요');return;}
   if(callCd(T,kind)>0){toast(`재호출 대기 ${Math.ceil(callCd(T,kind))}초`);return;}
   if(kind==='drop'){const n=CALL.n;if(!canAfford(T,{money:CALLC.drop.cost*n})){toast('달러가 부족합니다');return;}}
-  else if(!canAfford(T,CALLC.bomb.cost)){toast('달러·총알이 부족합니다');return;}
-  CALL.mode=kind;closeShop();toast(kind==='drop'?`낙하시킬 타일을 누르세요 (${CALL.n}명 · 취소: 우클릭/Esc)`:'폭격 중심 타일을 누르세요 (휠: 방향 · 취소: 우클릭/Esc)');
+  else if(!canAfford(T,CALLC[kind].cost)){toast('달러·총알이 부족합니다');return;}
+  CALL.mode=kind;closeShop();toast(kind==='drop'?`낙하시킬 타일을 누르세요 (${CALL.n}명 · 취소: 우클릭/Esc)`:`${kind==='napalm'?'네이팜':'폭격'} 중심 타일을 누르세요 (휠: 방향 · 취소: 우클릭/Esc)`);
 }
 cv.addEventListener('pointerdown',e=>{
   if(!CALL.mode||!G)return;
   e.stopImmediatePropagation();e.preventDefault();
   if(e.button!==0){callCancel('호출 취소');return;}
   const r=cv.getBoundingClientRect(),[tx,ty]=tileAt(e.clientX-r.left,e.clientY-r.top),k=CALL.mode;
-  const err=k==='drop'?callDrop(0,CALL.n,tx,ty,CALL.ang):callBomb(0,tx,ty,CALL.ang);
+  const err=k==='drop'?callDrop(0,CALL.n,tx,ty,CALL.ang):callBomb(0,tx,ty,CALL.ang,k);
   if(err)toast(err);else CALL.mode=null;
 },true);
 cv.addEventListener('wheel',e=>{if(!CALL.mode)return;e.preventDefault();e.stopImmediatePropagation();CALL.ang+=(e.deltaY>0?1:-1)*Math.PI/12;},{capture:true,passive:false});
@@ -213,8 +226,8 @@ function callRing(cxw,cyw,r,fill,stroke,lw){
   cx.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,p=toS(cxw+Math.cos(a)*r,cyw+Math.sin(a)*r);i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]);}
   if(fill){cx.fillStyle=fill;cx.fill();}cx.strokeStyle=stroke;cx.lineWidth=lw*cam.z;cx.stroke();
 }
-function callLine(x,y,ang,col,pulse){
-  const d=CALLC.bomb,offs=bombOffsets(),dx=Math.cos(ang),dy=Math.sin(ang),L=offs[offs.length-1]+2.5;
+function callLine(x,y,ang,col,pulse,kind){
+  const d=CALLC[kind||'bomb'],offs=bombOffsets(kind),dx=Math.cos(ang),dy=Math.sin(ang),L=offs[offs.length-1]+2.5;
   for(const o of offs)callRing(x+dx*o,y+dy*o,d.blast,`rgba(${col},${.07+.05*pulse})`,`rgba(${col},${.5+.3*pulse})`,1.5);
   const a=toS(x-dx*L,y-dy*L),b=toS(x+dx*L,y+dy*L),h1=toS(x+dx*(L-1.2)-dy*.8,y+dy*(L-1.2)+dx*.8),h2=toS(x+dx*(L-1.2)+dy*.8,y+dy*(L-1.2)-dx*.8);
   cx.strokeStyle=`rgba(${col},.85)`;cx.lineWidth=2*cam.z;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.moveTo(h1[0],h1[1]);cx.lineTo(b[0],b[1]);cx.lineTo(h2[0],h2[1]);cx.stroke();
@@ -223,30 +236,31 @@ function drawCallOverlay(){
   if(!G)return;
   for(const f of (G.fly||[]))drawPlaneShadow(f);
   const pulse=.5+.5*Math.sin(performance.now()/160);
-  for(const b of (G.bombs||[]))callLine(b.x,b.y,b.ang,'255,90,60',pulse);
+  for(const b of (G.bombs||[]))callLine(b.x,b.y,b.ang,b.kind==='napalm'?'255,150,40':'255,90,60',pulse,b.kind);
   if(CALL.mode&&mouse){
-    const [tx,ty]=tileAt(mouse.x,mouse.y),col=CALL.mode==='bomb'?'255,110,70':'120,220,255';
-    if(CALL.mode==='bomb')callLine(tx+.5,ty+.5,CALL.ang,col,pulse);
+    const [tx,ty]=tileAt(mouse.x,mouse.y),col=CALL.mode==='bomb'?'255,110,70':CALL.mode==='napalm'?'255,160,50':'120,220,255';
+    if(CALL.mode!=='drop')callLine(tx+.5,ty+.5,CALL.ang,col,pulse,CALL.mode);
     else{callRing(tx+.5,ty+.5,CALLC.drop.scatter,`rgba(${col},.12)`,`rgba(${col},.9)`,2);
       const dx=Math.cos(CALL.ang),dy=Math.sin(CALL.ang),a=toS(tx+.5-dx*3,ty+.5-dy*3),b=toS(tx+.5+dx*3,ty+.5+dy*3);cx.strokeStyle=`rgba(${col},.7)`;cx.lineWidth=1.5*cam.z;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();}
     const p=toS(tx+.5,ty+.5);cx.fillStyle=`rgb(${col})`;cx.font=`${Math.round(11*cam.z)}px sans-serif`;cx.textAlign='center';
-    cx.fillText(CALL.mode==='bomb'?'폭격선 (휠: 방향)':`공수 ${CALL.n}명 (휠: 방향)`,p[0],p[1]-14*cam.z);cx.textAlign='start';
+    cx.fillText(CALL.mode==='bomb'?'폭격선 (휠: 방향)':CALL.mode==='napalm'?'네이팜선 (휠: 방향)':`공수 ${CALL.n}명 (휠: 방향)`,p[0],p[1]-14*cam.z);cx.textAlign='start';
   }
 }
 {const _dwo=drawWeatherOverlay;drawWeatherOverlay=function(){const r=_dwo.apply(this,arguments);try{drawCallOverlay();}catch(e){}return r;};}
-{const _uh=updateHUD;updateHUD=function(){_uh.apply(this,arguments);if(G&&CALL.mode&&G.phase==='play'){const b=$('banner');b.hidden=false;b.textContent=CALL.mode==='bomb'?'폭격 요청 — 휠로 비행 방향을 돌리고, 중심 타일을 누르세요 (우클릭/Esc: 취소)':`공수부대 ${CALL.n}명 호출 — 휠로 비행 방향, 타일을 눌러 낙하 (우클릭/Esc: 취소)`;}};}
+{const _uh=updateHUD;updateHUD=function(){_uh.apply(this,arguments);if(G&&CALL.mode&&G.phase==='play'){const b=$('banner');b.hidden=false;b.textContent=CALL.mode!=='drop'?`${CALL.mode==='napalm'?'네이팜 폭격':'폭격 요청'} — 휠로 비행 방향을 돌리고, 중심 타일을 누르세요 (우클릭/Esc: 취소)`:`공수부대 ${CALL.n}명 호출 — 휠로 비행 방향, 타일을 눌러 낙하 (우클릭/Esc: 취소)`;}};}
 
 // ---- 보급 상점 '교신 요청' 구역 ----
 function commsUi(){
   const body=document.querySelector('#shopDrawer .shopBody');if(!body||$('shComm'))return;
   const sec=document.createElement('section');sec.id='shComm';
   sec.innerHTML='<h3>교신 요청</h3><div class="shRow" style="align-items:center;gap:8px"><span>공수 인원</span><button class="btn" id="cmMinus" type="button">−</button><b id="cmN">3</b><button class="btn" id="cmPlus" type="button">＋</button></div>'+
-    '<div class="shBtns"><button class="btn" id="shDrop" type="button">공수부대 호출<small></small></button><button class="btn" id="shBomb" type="button">폭격 요청<small></small></button></div><div id="cmInfo" style="font-size:12px;opacity:.75;margin-top:6px"></div>';
+    '<div class="shBtns"><button class="btn" id="shDrop" type="button">공수부대 호출<small></small></button><button class="btn" id="shBomb" type="button">폭격 요청<small></small></button><button class="btn" id="shNapalm" type="button">네이팜 폭격<small></small></button></div><div id="cmInfo" style="font-size:12px;opacity:.75;margin-top:6px"></div>';
   const secs=[...body.children].filter(c=>c.tagName==='SECTION');body.insertBefore(sec,secs[1]||null);
   $('cmMinus').onclick=()=>{CALL.n=Math.max(1,CALL.n-1);renderShop(true);};
   $('cmPlus').onclick=()=>{CALL.n=Math.min(CALLC.drop.max,CALL.n+1);renderShop(true);};
   $('shDrop').onclick=()=>callStart('drop');
   $('shBomb').onclick=()=>callStart('bomb');
+  $('shNapalm').onclick=()=>callStart('napalm');
 }
 commsUi();
 {const _rs=renderShop;renderShop=function(force){
@@ -256,6 +270,7 @@ commsUi();
   $('cmN').textContent=CALL.n;
   $('shDrop').querySelector('small').textContent=ok?`달러 ${CALLC.drop.cost*CALL.n}${dcd>0?` · 대기 ${Math.ceil(dcd)}초`:''}`:'교신 막사 필요';
   $('shBomb').querySelector('small').textContent=ok?`${costText(CALLC.bomb.cost)}${bcd>0?` · 대기 ${Math.ceil(bcd)}초`:''}`:'교신 막사 필요';
-  $('shDrop').disabled=!ok||dcd>0;$('shBomb').disabled=!ok||bcd>0;
-  $('cmInfo').textContent=ok?`낙하 ${CALLC.drop.chuteT}초 동안 무방비 · 폭격은 ${CALLC.bomb.delay}초 뒤 직선 ${CALLC.bomb.shells}발(발당 ${CALLC.bomb.shell}). 적 SAM 근처면 일부 요격`:'건설 메뉴에서 교신 막사를 지으면 쓸 수 있습니다';
+  const ncd=callCd(T,'napalm');$('shNapalm').querySelector('small').textContent=ok?`${costText(CALLC.napalm.cost)}${ncd>0?` · 대기 ${Math.ceil(ncd)}초`:''}`:'교신 막사 필요';
+  $('shDrop').disabled=!ok||dcd>0;$('shBomb').disabled=!ok||bcd>0;$('shNapalm').disabled=!ok||ncd>0;
+  $('cmInfo').textContent=ok?`낙하 ${CALLC.drop.chuteT}초 동안 무방비 · 폭격은 ${CALLC.bomb.delay}초 뒤 직선 ${CALLC.bomb.shells}발(발당 ${CALLC.bomb.shell}). 적 SAM 근처면 일부 요격 · 네이팜은 직선 화염 지대`:'건설 메뉴에서 교신 막사를 지으면 쓸 수 있습니다';
 };}

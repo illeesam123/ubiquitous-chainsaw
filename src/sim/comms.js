@@ -38,12 +38,15 @@ function callDrop(team,n,tx,ty){
   if(!canAfford(T,cost))return '달러가 부족합니다';
   if(!inb(tx,ty)||!dropSpot(tx+.5,ty+.5)||!passable(tx,ty)||G.tt[ty*G.w+tx]===2)return '여기에는 낙하할 수 없습니다 (물·장애물)';
   pay(T,cost);callSetCd(T,'drop');
-  for(let i=0;i<n;i++){
-    const s=dropSpot(tx+.5,ty+.5)||[tx+.5,ty+.5],u=mkUnit(team,s[0],s[1]);
-    u.chute=u.chuteT0=CALLC.drop.chuteT*(.92+Math.random()*.16);u.chuteSw=Math.random()*6.28;
-  }
-  sfx('heli',tx+.5,ty+.5);
-  if(team===0)toast(`공수부대 ${n}명 낙하 중 — ${CALLC.drop.chuteT}초 동안 무방비입니다`,'ok');
+  const px=tx+.5,py=ty+.5;
+  callFly(px,py,1.8,()=>{
+    for(let i=0;i<n;i++){
+      const s=dropSpot(px,py)||[px,py],u=mkUnit(team,s[0],s[1]);
+      u.chute=u.chuteT0=CALLC.drop.chuteT*(.92+Math.random()*.16);u.chuteSw=Math.random()*6.28;
+    }
+    if(team===0)toast(`공수부대 ${n}명 낙하 중 — ${CALLC.drop.chuteT}초 동안 무방비입니다`,'ok');
+  });
+  if(team===0)toast('수송기 접근 중 — 곧 낙하합니다','ok');
   return null;
 }
 function callBomb(team,tx,ty){
@@ -55,6 +58,7 @@ function callBomb(team,tx,ty){
   pay(T,d.cost);callSetCd(T,'bomb');
   (G.bombs=G.bombs||[]).push({team,x:tx+.5,y:ty+.5,t:0,n:0,next:d.delay});
   sfx('alarm',tx+.5,ty+.5);
+  callFly(tx+.5,ty+.5,2.2,null,d.delay-.5);
   if(team===0)toast('폭격 요청 접수 — 곧 포화가 쏟아집니다','ok');
   return null;
 }
@@ -80,7 +84,28 @@ function bombShell(b){
   }
   G.shells.push({team:b.team,x:sx,y:sy,tx,ty,t:0,d:.7,def});
 }
+// 수송기·폭격기 그림자: 목표 상공을 가로질러 빠르게 지나간다(중앙 통과 시 cb 실행). mid=그림자가 중앙을 지나는 시각(호출 후 초)
+function callFly(x,y,dur,cb,mid){
+  const ang=Math.random()*6.283;
+  (G.fly=G.fly||[]).push({x,y,ang,t:-(mid!==undefined?Math.max(0,mid-dur/2):0),dur,cb,fired:!cb,len:34});
+  sfx('heli',x,y);
+}
+function stepFly(dt){
+  if(!G.fly||!G.fly.length)return;
+  for(const f of G.fly){f.t+=dt;if(!f.fired&&f.t>=f.dur/2){f.fired=true;f.cb();}if(f.t>=f.dur)f.done=true;}
+  G.fly=G.fly.filter(f=>!f.done);
+}
+function drawPlaneShadow(f){
+  if(f.t<0)return;
+  const q=f.t/f.dur,d=(q-.5)*f.len,dx=Math.cos(f.ang),dy=Math.sin(f.ang),px=-dy,py=dx,cxw=f.x+dx*d,cyw=f.y+dy*d;
+  // 기체 윤곽(앞=+f, 옆=s), 타일 단위 — 날개폭 약 5.4칸
+  const P=[[3.2,0],[1.9,.34],[.9,.4],[.5,2.7],[-.1,2.7],[-.2,.5],[-1.6,.4],[-2.5,1.35],[-2.9,1.35],[-2.8,.2],[-3.1,0],[-2.8,-.2],[-2.9,-1.35],[-2.5,-1.35],[-1.6,-.4],[-.2,-.5],[-.1,-2.7],[.5,-2.7],[.9,-.4],[1.9,-.34]];
+  cx.fillStyle=`rgba(0,0,0,${.3*Math.min(1,q*8,(1-q)*8)})`;cx.beginPath();
+  P.forEach(([a,b],i)=>{const w=toS(cxw+dx*a+px*b,cyw+dy*a+py*b);i?cx.lineTo(w[0],w[1]):cx.moveTo(w[0],w[1]);});
+  cx.closePath();cx.fill();
+}
 function stepCalls(dt){
+  stepFly(dt);
   if(!G.bombs||!G.bombs.length)return;
   const d=CALLC.bomb,gap=d.dur/d.shells;
   for(const b of G.bombs){
@@ -189,6 +214,7 @@ function callRing(cxw,cyw,r,fill,stroke,lw){
 }
 function drawCallOverlay(){
   if(!G)return;
+  for(const f of (G.fly||[]))drawPlaneShadow(f);
   const pulse=.5+.5*Math.sin(performance.now()/160);
   for(const b of (G.bombs||[])){
     const warn=b.t<CALLC.bomb.delay;

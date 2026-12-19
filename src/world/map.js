@@ -12,12 +12,12 @@ function newGame(cfg){
     expl:new Uint8Array(N),vis:new Uint8Array(N),over:null,speed:1,paused:false,gen:rnd,dead:false,tv:0,to:0,tw:0};
   for(let t=0;t<=cfg.enemies;t++)G.teams.push({id:t,human:t===0,flag:null,res:{money:300+cfg.soldiers*12,bullets:500+cfg.soldiers*20,metal:60+cfg.soldiers*3,wood:80+cfg.soldiers*4},order:{lines:[]},heli:{state:'wait',timer:HELI.first+t*9,t:0,dir:0,delivered:false},pad:null,trench:[],alive:true,kills:0,lost:0,name:TEAM_NAME[t],ai:{next:3+t*.7,nb:10,nr:0,bi:0,na:0}});
   G.special=specialOf(cfg.seed);
-  G.biome=G.special?(G.special==='mineshaft'||G.special==='canyon'?'arid':'plain'):(cfg.biome&&BIOME[cfg.biome])?cfg.biome:BIOME_KEYS[hashStr(cfg.seed+'#biome')()%BIOME_KEYS.length];
+  G.biome=G.special?(G.special==='mineshaft'||G.special==='canyon'||G.special==='fort mohave'?'arid':'plain'):(cfg.biome&&BIOME[cfg.biome])?cfg.biome:BIOME_KEYS[hashStr(cfg.seed+'#biome')()%BIOME_KEYS.length];
   if(G.special==='superflat')for(const T of G.teams)T.res={money:110,bullets:240,metal:10,wood:14};
   G.weather.type=pickWeather(null);
   G.up=new Uint8Array(N);G.under=new Uint8Array(N);G.mouth=new Uint8Array(N);G.road=new Uint8Array(N);G.brush=new Uint8Array(N);G.urail=new Uint8Array(N);G.open=G.teams.map(()=>new Uint8Array(N));G.trans=[];viewLay=0;initLayers();
   genMap(rnd);
-  if(G.special==='mineshaft')genMine(rnd);else if(G.special!=='fortress')genCaves(mulberry(hashStr(cfg.seed+'#cave')()));
+  if(G.special==='mineshaft')genMine(rnd);else if(G.special!=='fortress'&&G.special!=='fort mohave')genCaves(mulberry(hashStr(cfg.seed+'#cave')()));
   genBush(rnd);
   if(G.hill){for(let i=0;i<G.N;i++)if(G.sl[i]){G.road[i]=0;if(G.trench[i]===255)G.trench[i]=0;}
     for(const o of [...G.obSet])if(o.cells.some(j=>G.sl[j])||(o.cells.length>1&&!flatArea(o.x,o.y,o.size)))removeOb(o);   // 경사면·비탈에 걸친 장애물은 지운다
@@ -65,6 +65,7 @@ function genMap(r){
   if((!SP||SP==='canyon'||SP==='mafia'||SP==='fortress')&&!G.cfg.flat&&!G.cfg.noHills)genHills();   // cfg.flat: 에셋 추출용, cfg.noHills: 성능 모드
   if(SP==='superflat')return;
   if(SP==='fortress'){genFortress(r);return;}
+  if(SP==='fort mohave'){genMohave(r);return;}
   if(SP==='urbanwar'){
     carveRiver(r,'h',.5,Math.max(6,Math.round(w/14)),.1);
     genBridges(r,'h',w>=128?5:3);
@@ -363,6 +364,7 @@ function findPath(sx,sy,gx,gy,adj,size,vehicle){
 function flagCheck(tx,ty){
   if(tx<2||ty<2||tx>=G.w-2||ty>=G.h-2)return '맵 가장자리에는 꽂을 수 없습니다';
   if(G.obst[ty*G.w+tx])return '장애물 위에는 꽂을 수 없습니다';
+  if(typeof mohaveNoFlag==='function'&&mohaveNoFlag(tx,ty))return '자경단 기지 안쪽에는 꽂을 수 없습니다';
   if(G.tt[ty*G.w+tx]===2)return '물 위에는 꽂을 수 없습니다';
   if(G.hill&&G.sl[ty*G.w+tx])return '경사면에는 꽂을 수 없습니다';
   if(G.mouth[ty*G.w+tx])return '동굴 입구 위에는 꽂을 수 없습니다';

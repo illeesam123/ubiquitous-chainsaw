@@ -37,6 +37,7 @@
   "src/ai/selfplay.js",
   "src/sim/units-extra.js",
   "src/world/places-fortress.js",
+  "src/world/places-mohave.js",
   "src/render/svg-fx.js",
   "src/render/lighting.js",
   "src/ui/layers.js",

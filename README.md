@@ -247,6 +247,7 @@ npm run dist         # 설치 파일 생성 (Windows NSIS / macOS dmg / Linux Ap
 - 자경단 배치(`genReclaimMilitia` / `genReclaimFill`): 구조물 거점(아파트·감시탑 80%, 그 밖 40%) + 도시마다 순찰 무리(8~15명)·저격/기관총 사수 고리 + 들판 무리로 맵 면적/45 명 정도(96×96 ≈ 210명)를 채운다. mafia 시드는 기존 배치를 그대로 쓰고 모자라면 채운다.
 - AI: 기지 확장·원정을 하지 않고 경제·구매만 하다가 병력이 무리 수×1.2+4 이상이 되면 가까운 무리(다른 동맹이 가는 무리는 뒤로)로 출동한다. 먼저 무리의 사정권 밖(반경+17칸)에 집결하고 75%가 모이면 한꺼번에 돌입하며, 소탕 후 18초 뒤 다음 무리를 노린다. 자경단 우회 길찾기와 본진 위협 중단은 탈환전에서 꺼진다.
 - 새 시드 `fortress`(구 `occupied` 대체, `src/71_fortress.js`): 사방이 1층 평지인 맵 한가운데에 거대한 호수와 네모난 섬. 섬 모서리마다 4층 절벽 계단 위에 2강화 감시탑이 있고 거기서 내려오지 않는 자경단 저격수(`stay`)가 지킨다. 섬 안에는 금광석이 가득한 동굴(입구 4곳)·벙커·소이포(중립 포탑, `o.fort`)가 있고, 호수에서 섬까지는 사방 둑길 하나뿐이다. 네 귀퉁이에는 언덕과 마을이 있으며 자경단과 2강화 감시포(SAM 터렛)가 배치된다. AI는 호수 구역을 피해 채굴한다. `MAX_LV`는 16으로 상향.
+- 새 시드 `fort mohave`(`src/world/places-mohave.js`): 사막(arid) 고정. 맵 가장자리에서 떨어져 가로로 길게 늘어진 네모 철조망 2겹·모래주머니 벽·그 사이 지뢰대가 기지를 에워싸고(도로가 지나는 5곳이 출입구), 안쪽을 자경단의 거대한 군사 기지가 채운다 — 막사(자경단 텐트) 구역 6곳, 담장 두른 구획 4곳, 중앙 지휘부(아파트·창고·벙커·SAM 포함 감시포), 도로를 따라 중심으로 갈수록 0→3강화로 단단해지는 방어선. 기지 + 바깥 4칸 안에는 깃발을 꽂을 수 없다(`flagCheck`). 자경단 병력은 면적 비례(96×96 기준 약 400명)이며 거점 수비대·구역 부대·둘레 순찰대로 나뉜다. 벽은 새 스프라이트 없이 기존 모래주머니 줄과 철조망으로 표현했다. 동굴(지하)은 생성하지 않는다. 튜닝 상수는 `MOHAVE`와 배치 비율(`genMohave`).
 
 ## 툴팁 · 능력치 표시 (`src/03_util.js`)
 - 상점(총기·폭발물)·건설 목록·무기고 표·구조물 강화 트리는 기본적으로 **능력치 한 줄**만 보여 주고, 설명문(`desc`/`info`)은 마우스를 올리면 뜨는 툴팁(`#tip`)으로 표시한다.
@@ -519,6 +520,7 @@ Pixi v8 `ParticleContainer` 로 불·연기·먼지·불씨·불꽃·폭발·충
 - `src/ai/selfplay.js` ← 77_selfplay, 78_selfplay-ui
 - `src/sim/units-extra.js` ← 81_vehicles2, 84_veh-unlock, 93_idle-tinker
 - `src/world/places-fortress.js` ← 71_fortress, 95b_factions, 96_camps
+- `src/world/places-mohave.js` (신규): fort mohave 시드
 - `src/render/svg-fx.js` ← 73_svg-misc, 97_camp-fx, 103_trench-svg
 - `src/render/lighting.js` ← 89_light-quality, 90_directional-surfaces
 - `src/ui/layers.js` ← 92_ui-layers

@@ -104,6 +104,7 @@ function genCivs(){
     return;
   }
   if(G.special==='fortress'){genFortressMilitia(rnd);return;}
+  if(G.special==='fort mohave'){genMohaveMilitia(rnd);return;}
   const vs=villageCells().filter(v=>G.flags.every(f=>Math.hypot(f.x-v.x,f.y-v.y)>14));
   const urban=G.special==='urbanwar';
   for(const v of vs){

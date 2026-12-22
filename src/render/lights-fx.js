@@ -86,41 +86,40 @@ function sprBakeSearchHead(q){const c=10.5;return sprRecord(()=>drawSearchHead(c
 };}
 const LFX={cv:null,ctx:null,w:0,h:0,scale:.5};
 function lightsDark(){return clamp(Math.max(WFX.night,WFX.rain*(.45+.2*WFX.storm),WFX.fog*.6,WFX.snow*.3),0,1);}
+// 빛은 타일마다 할당된 밝기(lightGrid)를 그대로 칠한다 — 가시성 판정과 화면이 항상 같은 영역을 가리킨다.
 function drawLightsFx(){
   if(!G||!G.obSet||!G.weather)return;
   const D=lightsDark();if(D<.04)return;
+  const g=lightGrid(),tn=LIGHT.tn,cells=LIGHT.cells,w=G.w;if(!cells||!cells.length)return;
   const s=LFX.scale,bw=Math.max(1,Math.ceil(W*s)),bh=Math.max(1,Math.ceil(H*s));
   if(!LFX.cv||LFX.w!==bw||LFX.h!==bh){LFX.cv=document.createElement('canvas');LFX.cv.width=bw;LFX.cv.height=bh;LFX.ctx=LFX.cv.getContext('2d');LFX.w=bw;LFX.h=bh;}
-  const b=LFX.ctx;b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-over';b.clearRect(0,0,bw,bh);
-  const z0=cam.z,r0=rotXY(0,0),o0=[(r0[0]-r0[1])*32*z0+cam.x,(r0[0]+r0[1])*16*z0+cam.y],e1=rotDir(1,0),e2=rotDir(0,1),mx=(e1[0]-e1[1])*32*z0,my=(e1[0]+e1[1])*16*z0,nx=(e2[0]-e2[1])*32*z0,ny=(e2[0]+e2[1])*16*z0;   // 고도 없는 등각 기저
-  b.setTransform(s*mx,s*my,s*nx,s*ny,s*o0[0],s*o0[1]);b.globalCompositeOperation='lighter';
-  const pad=10*64*cam.z,glow=(x,y,R,col,a)=>{const g=b.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.5,`rgba(${col},${a*.4})`);g.addColorStop(1,`rgba(${col},0)`);b.fillStyle=g;b.beginPath();b.arc(x,y,R,0,6.2832);b.fill();};
-  let n=0;
-  for(const o of G.obSet){
-    const t=o.type;if(LIGHT.skip.has(t)||o.hp<=0)continue;if(o.natural&&!OB[t].building)continue;
-    const cxw=o.x+o.size/2,cyw=o.y+o.size/2,p=toS(cxw,cyw);
-    if(p[0]<-pad||p[0]>W+pad||p[1]<-pad||p[1]>H+pad)continue;
-    if(n++>260)break;
-    if(t==='flood'){glow(cxw,cyw,LIGHT.flood.r,'255,236,190',.36*D);continue;}
-    if(t==='search'){
-      // 땅 위 부채꼴은 격자와 일치(가시성 판정과 같은 영역). 램프는 지상 22 높이에 있으므로 렌즈에서 땅까지 내려오는 빛줄기를 따로 그려 위치를 맞춘다.
-      const R=LIGHT.search.r,a=searchAng(o),hf=LIGHT.search.half,r0=1.5,g=b.createRadialGradient(cxw,cyw,r0,cxw,cyw,R);
-      g.addColorStop(0,`rgba(190,212,245,${.26*D})`);g.addColorStop(.5,`rgba(180,205,242,${.15*D})`);g.addColorStop(1,'rgba(180,205,242,0)');
-      b.fillStyle=g;b.beginPath();b.arc(cxw,cyw,R,a-hf,a+hf);b.arc(cxw,cyw,r0,a+hf,a-hf,true);b.closePath();b.fill();
-      const dx=Math.cos(a),dy=Math.sin(a),lens=pt(cxw+dx*.3,cyw+dy*.3,22),g1=toS(cxw+Math.cos(a-hf)*r0,cyw+Math.sin(a-hf)*r0),g2=toS(cxw+Math.cos(a+hf)*r0,cyw+Math.sin(a+hf)*r0);
-      b.save();b.setTransform(s,0,0,s,0,0);
-      const mx2=(g1[0]+g2[0])/2,my2=(g1[1]+g2[1])/2,sg=b.createLinearGradient(lens[0],lens[1],mx2,my2);
-      sg.addColorStop(0,`rgba(215,230,255,${.3*D})`);sg.addColorStop(1,`rgba(190,212,245,${.2*D})`);
-      b.fillStyle=sg;b.beginPath();b.moveTo(lens[0],lens[1]);b.lineTo(g1[0],g1[1]);b.lineTo(g2[0],g2[1]);b.closePath();b.fill();
-      const lg=b.createRadialGradient(lens[0],lens[1],0,lens[0],lens[1],12*cam.z);lg.addColorStop(0,`rgba(255,244,214,${.4*D})`);lg.addColorStop(1,'rgba(255,244,214,0)');
-      b.fillStyle=lg;b.fillRect(lens[0]-12*cam.z,lens[1]-12*cam.z,24*cam.z,24*cam.z);
-      b.restore();continue;
-    }
-    if(t==='lamp'){glow(cxw,cyw,LIGHT.lamp.r,'255,226,150',.2*D);continue;}
-    glow(cxw,cyw,2.6+o.size*.5,'255,214,150',.13*D);
+  const b=LFX.ctx;b.setTransform(s,0,0,s,0,0);b.globalCompositeOperation='source-over';b.clearRect(0,0,W,H);
+  const Q=8,buckets=[[],[]].map(()=>Array.from({length:Q+1},()=>[])),m=70*cam.z;
+  for(let k=0;k<cells.length;k++){
+    const i=cells[k],tx=i%w,ty=(i/w)|0,p=toS(tx+.5,ty+.5);
+    if(p[0]<-m||p[0]>W+m||p[1]<-m||p[1]>H+m)continue;
+    buckets[tn[i]][Math.max(1,Math.round(Math.min(1,g[i])*Q))].push(tx,ty);
   }
-  b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-over';
-  cx.save();cx.setTransform(DPR,0,0,DPR,0,0);cx.globalCompositeOperation='screen';cx.globalAlpha=.9;cx.imageSmoothingEnabled=true;cx.drawImage(LFX.cv,0,0,W,H);cx.restore();
+  const cols=['255,232,186','190,214,248'];
+  for(let c=0;c<2;c++)for(let q=1;q<=Q;q++){
+    const arr=buckets[c][q];if(!arr.length)continue;
+    b.fillStyle=`rgba(${cols[c]},${(q/Q)*.42*D})`;b.beginPath();
+    for(let k=0;k<arr.length;k+=2){
+      const x=arr[k],y=arr[k+1],a=toS(x,y),bq=toS(x+1,y),cq=toS(x+1,y+1),d=toS(x,y+1);
+      b.moveTo(a[0],a[1]);b.lineTo(bq[0],bq[1]);b.lineTo(cq[0],cq[1]);b.lineTo(d[0],d[1]);b.closePath();
+    }
+    b.fill();
+  }
+  // 탐색등 렌즈 점광(지상 22 높이)
+  for(const o of G.obSet){
+    if(o.type!=='search'||o.hp<=0)continue;
+    const a=searchAng(o),l=pt(o.x+.5+Math.cos(a)*.3,o.y+.5+Math.sin(a)*.3,22);
+    if(l[0]<-40||l[0]>W+40||l[1]<-40||l[1]>H+40)continue;
+    const r=11*cam.z,lg=b.createRadialGradient(l[0],l[1],0,l[0],l[1],r);lg.addColorStop(0,`rgba(255,244,214,${.4*D})`);lg.addColorStop(1,'rgba(255,244,214,0)');
+    b.fillStyle=lg;b.fillRect(l[0]-r,l[1]-r,r*2,r*2);
+  }
+  b.setTransform(1,0,0,1,0,0);
+  cx.save();cx.setTransform(DPR,0,0,DPR,0,0);cx.globalCompositeOperation='screen';cx.globalAlpha=.9;cx.imageSmoothingEnabled=true;cx.filter='blur(2px)';cx.drawImage(LFX.cv,0,0,W,H);cx.restore();
 }
 {const _dw=drawWeatherOverlay;drawWeatherOverlay=function(){const r=_dw.apply(this,arguments);try{drawLightsFx();}catch(e){if(!LFX.err){LFX.err=1;console.error('lights',e);}}return r;};}
 

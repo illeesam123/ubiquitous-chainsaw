@@ -158,10 +158,12 @@ function genMafia(r){
 function specialHint(){
   const e=$('spHint');if(!e)return;
   const k=specialOf($('fSeed').value);
+  if(e.dataset.init&&document.querySelectorAll('.spChip').length!==Object.keys(SPECIAL).length){const o=$('spChips');if(o)o.remove();delete e.dataset.init;}   // 나중에 로드된 특수 시드도 칩에 포함
   if(!e.dataset.init){   // 특수 시드 칩: 호버 시 글로우 + 설명, 클릭하면 시드 입력
     e.dataset.init=1;
     const st=document.createElement('style');
-    st.textContent=`#spChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+    st.textContent=`#spHint{display:block;min-height:4.2em}   /* 설명이 1~3줄로 바뀌어도 칩이 흔들리지 않도록 세 줄 높이를 항상 확보 */
+#spChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .spChip{cursor:pointer;padding:3px 10px;border:1px solid var(--line);border-radius:12px;font:600 11px var(--mono);color:var(--dim);background:transparent;transition:box-shadow .15s,color .15s,border-color .15s,background .15s}
 .spChip:hover,.spChip:focus-visible{color:#fff3c8;border-color:#ffd877;background:rgba(255,216,119,.12);box-shadow:0 0 10px 2px rgba(255,216,119,.55),inset 0 0 6px rgba(255,216,119,.25);outline:none}
 .spChip.sel{color:#1a1608;background:var(--accent);border-color:var(--accent)}`;

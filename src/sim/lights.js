@@ -51,6 +51,15 @@ function lightAt(x,y){
   const tx=Math.floor(x),ty=Math.floor(y);if(tx<0||ty<0||tx>=G.w||ty>=G.h)return 0;
   return lightGrid()[ty*G.w+tx];
 }
+// 밝은 타일에 드러난 표적은 피격 확률이 오른다. 시야가 나쁠 때(밤·비·안개)만 작동하고, 가산 보너스 +30% 이하 · 결과 명중률 95% 이하로 제한한다.
+LIGHT.hit={k:.45,maxMul:.3,cap:.95};
+function litAcc(acc,t){
+  if(!t||!G||!G.obSet)return acc;
+  const ws=weatherSight();if(ws>=.999)return acc;
+  const Lv=lightAt(t.x,t.y);if(Lv<=.01)return acc;
+  const H=LIGHT.hit,mul=1+Math.min(H.maxMul,H.k*Lv*(1-ws));
+  return Math.min(acc*mul,Math.max(acc,H.cap));
+}
 // 표적 타일이 밝을수록 '유효 거리제곱'을 줄여 더 멀리서도 잡히게 한다 (맑은 낮에는 영향 없음)
 {const _sq=shotQ;shotQ=function(a,b,q,lim,arc){
   if(b&&G&&G.obSet){const ws=weatherSight();if(ws<.999){const Lv=lightAt(b.x,b.y);if(Lv>.01){const f=ws/(ws+(1-ws)*Lv);q*=f*f;}}}

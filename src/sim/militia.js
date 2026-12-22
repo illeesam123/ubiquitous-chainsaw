@@ -75,7 +75,7 @@ function milStep(c,dt){
       fxPush({k:'trace',x1:c.x,y1:c.y,x2:t.x,y2:t.y,t:0,d:.08});sfx('rifle',c.x,c.y);
       if(w.mag){c.mag--;if(c.mag<=0){c.rl=w.reload;c.mag=w.mag;}}
       WXE=w.wx===undefined?1:w.wx;
-      try{if(Math.random()<w.acc*MIL.acc*(1-.35*bd/rg)*weatherAccuracy())hurt(t,w.dmg*MIL.dmg*(.85+Math.random()*.3),c);}finally{WXE=1;}
+      try{if(Math.random()<litAcc(w.acc*MIL.acc*(1-.35*bd/rg)*weatherAccuracy(),t))hurt(t,w.dmg*MIL.dmg*(.85+Math.random()*.3),c);}finally{WXE=1;}
     }
     return true;
   }

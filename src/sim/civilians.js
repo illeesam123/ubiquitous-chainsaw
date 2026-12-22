@@ -231,7 +231,7 @@ function stepCivs(dt){
           if(bd<=8&&c.cd<=0){
             c.cd=1.1+Math.random()*.4;c.face=Math.atan2(t.y-c.y,t.x-c.x);c.muz=.08;c.reveal=2;
             fxPush({k:'trace',x1:c.x,y1:c.y,x2:t.x,y2:t.y,t:0,d:.08});sfx('rifle',c.x,c.y);
-            if(Math.random()<.5*(1-.3*bd/8)*weatherAccuracy()){hurt(t,9*(.85+Math.random()*.3),c);}
+            if(Math.random()<litAcc(.5*(1-.3*bd/8)*weatherAccuracy(),t)){hurt(t,9*(.85+Math.random()*.3),c);}
           }
         }
       }

@@ -68,7 +68,7 @@ const _rhS=resolveHit;
 resolveHit=function(s,u,gun){
   if(u.gar&&G.obSet.has(u.gar)&&!VEH[u.type]){const m=stMiss(u.gar);if(m&&Math.random()<m)return;}
   if(gun.ik&&!VEH[u.type]){
-    const dist=Math.hypot(s.x-u.x,s.y-u.y),acc=gun.acc*(1-.35*dist/Math.max(1,gun.range))*weatherAccuracy();
+    const dist=Math.hypot(s.x-u.x,s.y-u.y),acc=litAcc(gun.acc*(1-.35*dist/Math.max(1,gun.range))*weatherAccuracy(),u);
     if(Math.random()>acc)return;
     if(Math.random()<gun.ik){hurt(u,u.hp+999,s);fxPush({k:'spark',x:u.x,y:u.y,t:0,d:.2});return;}
     gun=Object.assign({},gun,{ik:0});

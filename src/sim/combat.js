@@ -34,7 +34,7 @@ function killUnit(u){
 function resolveHit(s,u,gun){
   // 사거리·명중
   const dist=Math.hypot(s.x-u.x,s.y-u.y);
-  let acc=gun.acc*(1-.35*dist/gun.range)*weatherAccuracy();
+  let acc=litAcc(gun.acc*(1-.35*dist/gun.range)*weatherAccuracy(),u);   // 밝은 타일의 표적은 더 잘 맞는다(상한 있음)
   if(s.state==='move')acc*=.7;
   const tr=sameTeamTrench(u);
   if(tr)acc*=.8;

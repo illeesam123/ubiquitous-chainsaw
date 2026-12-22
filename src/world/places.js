@@ -6,13 +6,13 @@
 /* ---- 39_special-seeds.js ---- */
 // ================= 특수 시드 (superflat · urbanwar · coast · mineshaft · canyon · mafia · fortress) =================
 const SPECIAL={
-  superflat:{n:'Superflat',desc:'드넓게 펼쳐진 대평원. 장애물도 자원도 없고, 모두가 동등하게 빈곤합니다.'},
-  urbanwar:{n:'Urban War',desc:'건물로 가득 찬 대도시와 그 사이를 가르는 강. 다리 몇 개가 유일한 통로입니다.'},
-  coast:{n:'Coast',desc:'여러 갈래의 넓은 강이 사방을 가로막습니다. 차량은 다리 없이는 무용지물입니다.'},
-  mineshaft:{n:'Mineshaft',desc:'과거 거대한 채굴지. 엄청난 크기의 지하 동굴망이 이미 존재합니다.'},
-  canyon:{n:'Canyon',desc:'드넓은 협곡의 양 끝에 조그마한 오두막 마을이 있습니다. 협곡에 올라서 우위를 점하거나, 빠르게 침투하여 적군을 처치하세요.'},
-  fortress:{n:'Fortress',desc:'사방이 평지인 맵 한가운데의 거대한 호수와 섬. 섬 모서리는 4층 절벽 위 2강화 감시탑의 저격수가 지키고, 안쪽엔 금광 동굴·벙커·소이포가 있습니다. 네 귀퉁이 언덕 마을에는 자경단과 SAM 터렛이 있습니다. 탈환전 추천 시드.'},
-  mafia:{n:'Mafia',desc:'중앙 아파트 지구와 3단계 감시탑을 호전적인 민간인과 자경단이 지킵니다. 모서리 절벽과 곳곳의 대형 동굴도 주의하세요.'}
+  superflat:{n:'Superflat',desc:'장애물·자원이 없는 대평원.'},
+  urbanwar:{n:'Urban War',desc:'빌딩 숲과 강. 다리가 유일한 통로.'},
+  coast:{n:'Coast',desc:'넓은 강이 사방을 가로막는 맵. 다리 필수.'},
+  mineshaft:{n:'Mineshaft',desc:'거대한 지하 동굴망이 있는 폐광.'},
+  canyon:{n:'Canyon',desc:'협곡 양 끝의 작은 마을. 고지 점령 vs 침투.'},
+  fortress:{n:'Fortress',desc:'중앙 호수의 요새 섬(절벽 저격탑·금광·벙커), 네 귀퉁이 언덕 마을. 탈환전 추천.'},
+  mafia:{n:'Mafia',desc:'중앙 아파트 지구를 민간인·자경단이 지키는 맵. 절벽·대형 동굴 주의.'}
 };
 // 협곡 중심선(가로 방향, 완만하게 굽이침)
 function canyonY(x){
@@ -158,26 +158,35 @@ function genMafia(r){
 function specialHint(){
   const e=$('spHint');if(!e)return;
   const k=specialOf($('fSeed').value);
-  if(e.dataset.init&&document.querySelectorAll('.spChip').length!==Object.keys(SPECIAL).length){const o=$('spChips');if(o)o.remove();delete e.dataset.init;}   // 나중에 로드된 특수 시드도 칩에 포함
-  if(!e.dataset.init){   // 특수 시드 칩: 호버 시 글로우 + 설명, 클릭하면 시드 입력
+  if(!e.dataset.init){   // 특수 시드 버튼 + 팝업 선택창
     e.dataset.init=1;
     const st=document.createElement('style');
-    st.textContent=`#spHint{display:block;min-height:4.2em}   /* 설명이 1~3줄로 바뀌어도 칩이 흔들리지 않도록 세 줄 높이를 항상 확보 */
-#spChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.spChip{cursor:pointer;padding:3px 10px;border:1px solid var(--line);border-radius:12px;font:600 11px var(--mono);color:var(--dim);background:transparent;transition:box-shadow .15s,color .15s,border-color .15s,background .15s}
-.spChip:hover,.spChip:focus-visible{color:#fff3c8;border-color:#ffd877;background:rgba(255,216,119,.12);box-shadow:0 0 10px 2px rgba(255,216,119,.55),inset 0 0 6px rgba(255,216,119,.25);outline:none}
-.spChip.sel{color:#1a1608;background:var(--accent);border-color:var(--accent)}`;
+    st.textContent=`#spHint{display:block;min-height:2.8em}
+#bSpecial{white-space:nowrap}
+#spModal{position:fixed;inset:0;z-index:200;background:rgba(5,6,3,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#spModal .box{background:var(--panel,#171a10);border:1px solid var(--line);border-radius:6px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:16px}
+#spModal h3{margin:0 0 10px;font-size:15px}
+.spItem{display:block;width:100%;text-align:left;cursor:pointer;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--dim);font:12px var(--mono);transition:box-shadow .15s,color .15s,border-color .15s,background .15s}
+.spItem b{display:block;font-size:13px;color:inherit}
+.spItem:hover,.spItem:focus-visible{color:#fff3c8;border-color:#ffd877;background:rgba(255,216,119,.12);box-shadow:0 0 10px 2px rgba(255,216,119,.35);outline:none}
+.spItem.sel{border-color:var(--accent);color:var(--accent)}`;
     document.head.appendChild(st);
-    const box=document.createElement('div');box.id='spChips';
-    for(const key of Object.keys(SPECIAL)){const b=document.createElement('button');b.type='button';b.className='spChip';b.dataset.k=key;b.textContent=key;
-      b.onmouseenter=b.onfocus=()=>{e.dataset.hov=key;e.textContent=`${SPECIAL[key].n} · ${SPECIAL[key].desc}`;e.style.opacity=1;};
-      b.onmouseleave=b.onblur=()=>{delete e.dataset.hov;specialHint();};
-      b.onclick=ev=>{ev.preventDefault();$('fSeed').value=key;specialHint();};box.appendChild(b);}
-    e.parentNode.appendChild(box);
+    const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.id='bSpecial';btn.textContent='특수 시드';
+    const dice=$('bDice');dice.parentNode.insertBefore(btn,dice);
+    const close=()=>{const m=$('spModal');if(m)m.remove();document.removeEventListener('keydown',esc,true);};
+    const esc=ev=>{if(ev.key==='Escape'){ev.stopPropagation();close();}};
+    btn.onclick=()=>{
+      close();const cur=specialOf($('fSeed').value);
+      const m=document.createElement('div');m.id='spModal';
+      const box=document.createElement('div');box.className='box';box.innerHTML='<h3>특수 시드 선택</h3>';
+      for(const key of Object.keys(SPECIAL)){const b=document.createElement('button');b.type='button';b.className='spItem'+(key===cur?' sel':'');b.dataset.k=key;
+        b.innerHTML=`<b>${SPECIAL[key].n} <span style="opacity:.55;font-weight:400">· ${key}</span></b>${SPECIAL[key].desc}`;
+        b.onclick=()=>{$('fSeed').value=key;close();specialHint();};box.appendChild(b);}
+      m.appendChild(box);m.onclick=ev=>{if(ev.target===m)close();};document.body.appendChild(m);
+      document.addEventListener('keydown',esc,true);const f=box.querySelector('.sel')||box.querySelector('.spItem');if(f)f.focus();
+    };
   }
-  const hov=e.dataset.hov;
-  e.textContent=hov?`${SPECIAL[hov].n} · ${SPECIAL[hov].desc}`:k?`특수 시드 · ${SPECIAL[k].desc}`:'특수 시드: 아래 이름에 마우스를 올려 설명을 보고, 클릭해 입력하세요';
-  e.style.opacity=hov?1:.6;
+  e.textContent=k?`특수 시드 · ${SPECIAL[k].desc}`:'';
+  e.style.opacity=.6;
   e.classList.toggle('on',!!k);
-  document.querySelectorAll('.spChip').forEach(c=>c.classList.toggle('sel',c.dataset.k===k));
 }

@@ -103,10 +103,18 @@ function drawLightsFx(){
     if(n++>260)break;
     if(t==='flood'){glow(cxw,cyw,LIGHT.flood.r,'255,236,190',.36*D);continue;}
     if(t==='search'){
-      const R=LIGHT.search.r,a=searchAng(o),hf=LIGHT.search.half,g=b.createRadialGradient(cxw,cyw,.4,cxw,cyw,R);
-      g.addColorStop(0,`rgba(190,212,245,${.34*D})`);g.addColorStop(.5,`rgba(180,205,242,${.17*D})`);g.addColorStop(1,'rgba(180,205,242,0)');
-      b.fillStyle=g;b.beginPath();b.moveTo(cxw,cyw);b.arc(cxw,cyw,R,a-hf,a+hf);b.closePath();b.fill();
-      glow(cxw,cyw,1.8,'255,236,190',.14*D);continue;
+      // 땅 위 부채꼴은 격자와 일치(가시성 판정과 같은 영역). 램프는 지상 22 높이에 있으므로 렌즈에서 땅까지 내려오는 빛줄기를 따로 그려 위치를 맞춘다.
+      const R=LIGHT.search.r,a=searchAng(o),hf=LIGHT.search.half,r0=1.5,g=b.createRadialGradient(cxw,cyw,r0,cxw,cyw,R);
+      g.addColorStop(0,`rgba(190,212,245,${.26*D})`);g.addColorStop(.5,`rgba(180,205,242,${.15*D})`);g.addColorStop(1,'rgba(180,205,242,0)');
+      b.fillStyle=g;b.beginPath();b.arc(cxw,cyw,R,a-hf,a+hf);b.arc(cxw,cyw,r0,a+hf,a-hf,true);b.closePath();b.fill();
+      const dx=Math.cos(a),dy=Math.sin(a),lens=pt(cxw+dx*.3,cyw+dy*.3,22),g1=toS(cxw+Math.cos(a-hf)*r0,cyw+Math.sin(a-hf)*r0),g2=toS(cxw+Math.cos(a+hf)*r0,cyw+Math.sin(a+hf)*r0);
+      b.save();b.setTransform(s,0,0,s,0,0);
+      const mx2=(g1[0]+g2[0])/2,my2=(g1[1]+g2[1])/2,sg=b.createLinearGradient(lens[0],lens[1],mx2,my2);
+      sg.addColorStop(0,`rgba(215,230,255,${.3*D})`);sg.addColorStop(1,`rgba(190,212,245,${.2*D})`);
+      b.fillStyle=sg;b.beginPath();b.moveTo(lens[0],lens[1]);b.lineTo(g1[0],g1[1]);b.lineTo(g2[0],g2[1]);b.closePath();b.fill();
+      const lg=b.createRadialGradient(lens[0],lens[1],0,lens[0],lens[1],12*cam.z);lg.addColorStop(0,`rgba(255,244,214,${.4*D})`);lg.addColorStop(1,'rgba(255,244,214,0)');
+      b.fillStyle=lg;b.fillRect(lens[0]-12*cam.z,lens[1]-12*cam.z,24*cam.z,24*cam.z);
+      b.restore();continue;
     }
     if(t==='lamp'){glow(cxw,cyw,LIGHT.lamp.r,'255,226,150',.2*D);continue;}
     glow(cxw,cyw,2.6+o.size*.5,'255,214,150',.13*D);

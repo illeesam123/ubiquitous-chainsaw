@@ -8,7 +8,7 @@
 //    근방에 적 SAM 터렛이 있으면 포탄 일부가 아주 낮은 확률로 공중에서 요격·폭발해 피해가 줄어든다.
 const CALLC={
   drop:{cost:90,chuteT:6,scatter:1.6,cd:10,max:10,dmgMul:1.5},
-  bomb:{cost:{money:1000,bullets:900},shells:10,gap:1.8,delay:3.5,flight:.6,shell:150,blast:1.45,trenchDmg:105,
+  bomb:{cost:{money:1000,bullets:900},shells:10,gap:1.8,delay:3.5,flight:.6,shell:300,blast:1.45,trenchDmg:210,
         samRange:20,samP:.06,samCap:.15,airMul:.35,airBlast:.7},
   // 네이팜: 자체 피해 없이, 비행기가 지나간 선을 따라 화염 지대(지속 피해는 화염 지대 규칙)를 남긴다
   napalm:{cost:{money:600,bullets:200},shells:10,gap:1.7,delay:3.5,blast:1.7,fireT:28,cd:45}

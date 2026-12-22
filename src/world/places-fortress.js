@@ -28,7 +28,7 @@ function fortressHillF(){
 const FORT_T={id:-1,name:'자경단',res:{bullets:1e9,money:0,wood:0,metal:0}};   // 중립 포탑이 쓰는 가상 팀(탄약 무한)
 function fortCorner(g,sx,sy,a,b){return [sx<0?g.cx-g.IH+a:g.cx+g.IH-a,sy<0?g.cy-g.IH+b:g.cy+g.IH-b];}
 function genFortress(r){
-  const g=fortressGeo(),w=G.w,h=G.h,bio=G.biome,nat=(t,x,y,lv)=>{const o=addOb(t,x,y,-1);if(!o)return null;o.natural=true;o.team=-1;o.occTeam=-1;o.fort=true;if(lv){o.lv=lv;o.max=Math.round(o.max*1.35);o.hp=o.max;}return o;};
+  const g=fortressGeo(),w=G.w,h=G.h,bio=G.biome,nat=(t,x,y,lv)=>{const o=addOb(t,x,y,-1);if(!o)return null;o.natural=true;o.team=-1;o.occTeam=-1;o.fort=true;if(lv){o.lv=lv;o.max=Math.round(o.max*(t==='mortar'?1.1:1.35));o.hp=o.max;}return o;};
   // 1) 깨끗한 평지로 정리(바이옴 물웅덩이 제거) + 호수 · 섬
   for(let i=0;i<G.N;i++){if(G.tt[i]===2||G.tt[i]===4){G.tt[i]=0;G.mm[i]=0;G.ground[i]=tileColor(bio,0,hsh(i%w,(i/w)|0));}}
   const inLake=(x,y)=>Math.pow(Math.abs(x-g.cx),3)+Math.pow(Math.abs(y-g.cy),3)<=Math.pow(g.LH,3);

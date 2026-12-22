@@ -39,9 +39,9 @@ function closeBuildDrawer(){$('buildDrawer').classList.remove('open');}
 function buildBar(){
   const bar=$('bar');bar.innerHTML='';
   const ctl=document.createElement('div');ctl.className='assign';
-  ctl.innerHTML='<small>배정 인원</small><span class="stepper"><button id="nMinus" aria-label="배정 인원 줄이기">−</button><b id="nVal">'+assignN+'</b><button id="nPlus" aria-label="배정 인원 늘리기">+</button></span><button id="bFree" class="quick" title="Q">대기 병력 선택 [Q]</button><button id="bRelease" class="quick" title="R">주둔 해제 [R]</button><button id="bArea" class="quick" title="T">드래그: 영역 [T]</button><button id="bLayer" class="quick" title="U">지하 보기 [U]</button>';
+  ctl.innerHTML='<small>배정 인원</small><span class="stepper"><button id="nMinus" aria-label="배정 인원 줄이기">−</button><b id="nVal">'+assignN+'</b><button id="nPlus" aria-label="배정 인원 늘리기">+</button></span><button id="bFree" class="quick" title="Q">대기 병력 선택 [Q]</button><button id="bMech" class="quick" title="F">정비공 선택 [F]</button><button id="bRelease" class="quick" title="R">주둔 해제 [R]</button><button id="bArea" class="quick" title="T">드래그: 영역 [T]</button><button id="bLayer" class="quick" title="U">지하 보기 [U]</button>';
   bar.appendChild(ctl);const s0=document.createElement('div');s0.className='sep';bar.appendChild(s0);
-  $('nMinus').onclick=()=>setN(assignN-1);$('nPlus').onclick=()=>setN(assignN+1);$('bFree').onclick=selectFreeUnits;
+  $('nMinus').onclick=()=>setN(assignN-1);$('nPlus').onclick=()=>setN(assignN+1);$('bFree').onclick=selectFreeUnits;$('bMech').onclick=selectMechanics;
   $('bRelease').onclick=releaseGarrison;$('bArea').onclick=toggleArea;$('bLayer').onclick=toggleLayer;
   TOOLS.forEach(t=>{const b=document.createElement('button');b.className='tool';b.dataset.id=t.id;b.innerHTML=`<span>${t.n} <small>[${t.k}]</small></span><small>${t.sub}</small>`;b.onclick=()=>setTool(t.id);bar.appendChild(b);});
   const build=document.createElement('button');build.className='tool';build.id='bBuildOpen';build.innerHTML='<span>건설 시설 ▾</span><small>시설 목록 열기</small>';build.onclick=openBuildDrawer;bar.appendChild(build);
@@ -67,7 +67,9 @@ function releaseGarrison(){
 function selUnits(){return G?G.units.filter(u=>u.sel&&!u.dead&&u.team===0):[];}
 function selVehicles(){return G?G.vehicles.filter(v=>v.sel&&!v.dead&&v.team===0):[];}
 function mineUnits(){return G?G.units.filter(u=>u.team===0&&!u.dead&&u.state!=='crew'):[];}
-function selectFreeUnits(){if(!G)return;const free=G.units.filter(u=>u.team===0&&!u.dead&&u.state!=='crew'&&(u.state==='idle'||u.fun)&&isFreeUnit(u));setSel(free,false);toast(`대기 병력 ${free.length}명 선택`);}
+function selectFreeUnits(){if(!G)return;const free=G.units.filter(u=>u.team===0&&!u.dead&&!u.mech&&u.state!=='crew'&&(u.state==='idle'||u.fun)&&isFreeUnit(u));setSel(free,false);toast(`대기 병력 ${free.length}명 선택`);}
+// 정비공(mech)은 대기 병력 선택(Q)에서 빠지고, 따로 F 로 전체 선택한다
+function selectMechanics(){if(!G)return;const m=G.units.filter(u=>u.team===0&&!u.dead&&u.mech&&u.state!=='crew');setSel(m,false);toast(m.length?`정비공 ${m.length}명 선택`:'정비공이 없습니다');}
 function tileAt(sx,sy){const [x,y]=toW(sx,sy);return [Math.floor(x),Math.floor(y)];}
 function hitVehicle(sx,sy){if(viewLay===1)return null;let best=null,bd=Math.pow(clamp(30*cam.z,16,38),2);for(const v of G.vehicles){if(v.team!==0||v.dead)continue;const [x,y0]=toS(v.x,v.y),y=y0-(v.alt||0)*50*cam.z,dx=x-sx,dy=y-sy,d=dx*dx+dy*dy;if(d<bd){bd=d;best=v;}}return best;}
 function hitUnit(sx,sy){
@@ -224,6 +226,7 @@ window.addEventListener('keydown',e=>{
   else if(k==='r')releaseGarrison();
   else if(k==='e')setSel(mineUnits(),false);
   else if(k==='q')selectFreeUnits();
+  else if(k==='f')selectMechanics();
   else if(k==='x'){for(const u of selUnits()){releaseUnit(u);u.queue=[];}for(const v of selVehicles()){v.path=[];v.state='idle';}}
   else if(k==='p')togglePause();
   else if(k==='h'){shopOpen()?closeShop():openShop();}

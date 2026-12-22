@@ -109,7 +109,7 @@ function glSprite(src,sx,sy,sw,sh,dx,dy,dw,dh){
   const tex=glTex(e,sx,sy,sw,sh);
   let sp=GL.pool[GL.n];
   if(!sp){sp=new PIXI.Sprite(tex);GL.ent.addChild(sp);GL.pool.push(sp);}
-  GL.n++;sp.texture=tex;sp.visible=true;sp.alpha=GL.alpha;sp.tint=GL.tint==null?0xffffff:GL.tint;
+  GL.n++;sp.texture=tex;sp.visible=true;sp.alpha=GL.alpha;sp.tint=glSilTint(GL.tint==null?0xffffff:GL.tint);
   const kx=dw/sw,ky=dh/sh;
   sp.setFromMatrix(GL.mat.set(M[0]*kx,M[1]*kx,M[2]*ky,M[3]*ky,M[0]*dx+M[2]*dy+M[4],M[1]*dx+M[3]*dy+M[5]));
 }
@@ -153,6 +153,8 @@ function glResize(){
   GL.w=W;GL.h=H;GL.dpr=DPR;GL.app.renderer.resize(Math.max(1,W),Math.max(1,H),DPR);
   GL.vcv.width=Math.max(1,Math.round(W*DPR));GL.vcv.height=Math.max(1,Math.round(H*DPR));
 }
+// 폭설·폭우: 엔티티 스프라이트를 검은 실루엣으로 (WFX.sil 0~1 만큼 검정 쪽으로 곱한다)
+function glSilTint(c){const k=WFX.sil;if(k<.01)return c;const m=1-k;return (((c>>16&255)*m)<<16)|(((c>>8&255)*m)<<8)|((c&255)*m);}
 function glBegin(lean){
   if(!GL.ready||!GL.on||GL.active)return false;
   try{

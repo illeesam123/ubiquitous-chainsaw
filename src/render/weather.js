@@ -6,13 +6,13 @@
 /* ---- 31_weather.js ---- */
 // ================= 날씨 이펙트 =================
 // 날씨가 바뀌면 효과가 서서히 번지고 사라진다 (rain/snow/fog/night 는 0~1 강도).
-const WFX={rain:0,snow:0,fog:0,storm:0,bliz:0,night:0,acc:0,flash:0,nextFlash:6,t:0,last:0,nc:null,nx:null};
+const WFX={rain:0,snow:0,fog:0,storm:0,bliz:0,sil:0,night:0,acc:0,flash:0,nextFlash:6,t:0,last:0,nc:null,nx:null};
 const wmod=(a,b)=>((a%b)+b)%b;
 function updateWfx(){
   const now=performance.now(),dt=Math.min(.1,(now-(WFX.last||now))/1000);WFX.last=now;
   if(!G||!G.weather)return;
   WFX.t+=dt;
-  const ty=G.weather.type,tg={rain:ty==='rain'||ty==='storm'?1:0,snow:ty==='snow'||ty==='blizzard'?1:0,fog:ty==='fog'?1:0,storm:ty==='storm'?1:0,bliz:ty==='blizzard'?1:0,night:G.weather.night?1:0};
+  const ty=G.weather.type,tg={rain:ty==='rain'||ty==='storm'?1:0,snow:ty==='snow'||ty==='blizzard'?1:0,fog:ty==='fog'?1:0,storm:ty==='storm'?1:0,bliz:ty==='blizzard'?1:0,sil:ty==='storm'||ty==='blizzard'?1:0,night:G.weather.night?1:0};
   for(const k in tg){const d=tg[k]-WFX[k],r=(k==='night'?.16:.4)*dt;WFX[k]+=Math.abs(d)<r?d:Math.sign(d)*r;}
   WFX.acc=clamp(WFX.acc+(WFX.snow>.5?.03:-(.01+(WFX.rain>.5?.03:0)))*dt,0,1);
   if(WFX.rain>.6&&(WFX.storm>.3||WFX.rain>.6)){WFX.nextFlash-=dt;if(WFX.nextFlash<=0){WFX.flash=1;WFX.nextFlash=(8+Math.random()*16)*(1-.65*WFX.storm);}}
@@ -62,14 +62,14 @@ function drawWeatherGround(x0,y0,x1,y1){
 }
 function drawRainLayers(){
   const k=WFX.rain;if(k<.02)return;
-  const t=WFX.t,sc=clamp(W*H/(1280*700),.5,2);
+  const t=WFX.t,sc=clamp(W*H/(1280*700),.5,2),SP=1+1.1*WFX.storm;
   const Ls=[{n:40,sp:880,len:28,a:.30,w:1.25},{n:35,sp:660,len:18,a:.23,w:1},{n:30,sp:480,len:11,a:.16,w:.8}];
   cx.lineCap='round';
   for(let l=0;l<3;l++){
     const q=Ls[l],n=Math.floor(q.n*sc*(1+WFX.storm));
     cx.strokeStyle=`rgba(196,212,226,${q.a*k})`;cx.lineWidth=q.w;cx.beginPath();
     for(let i=0;i<n;i++){
-      const x=wmod(hsh(i,l*3+1)*(W+160)-t*q.sp*.27,W+160)-80,y=wmod(hsh(i,l*3+2)*(H+80)+t*q.sp,H+80)-40;
+      const x=wmod(hsh(i,l*3+1)*(W+160)-t*q.sp*SP*.27,W+160)-80,y=wmod(hsh(i,l*3+2)*(H+80)+t*q.sp*SP,H+80)-40;
       cx.moveTo(x,y);cx.lineTo(x+q.len*.27,y-q.len);
     }
     cx.stroke();
@@ -78,13 +78,13 @@ function drawRainLayers(){
 }
 function drawSnowLayers(){
   const k=WFX.snow;if(k<.02)return;
-  const t=WFX.t,sc=clamp(W*H/(1280*700),.5,2);
+  const t=WFX.t,sc=clamp(W*H/(1280*700),.5,2),SP=1+2.2*WFX.bliz;
   const Ls=[{n:40,sp:24,r:1.1,a:.5,sw:14},{n:28,sp:42,r:1.9,a:.7,sw:22},{n:17,sp:68,r:2.9,a:.88,sw:34}];
   for(let l=0;l<3;l++){
     const q=Ls[l],n=Math.floor(q.n*sc*(1+.8*WFX.bliz));
     cx.fillStyle=`rgba(247,249,252,${q.a*k})`;cx.beginPath();
     for(let i=0;i<n;i++){
-      const x=wmod(hsh(i,l*2+5)*(W+90)+Math.sin(t*.8+i*1.7)*q.sw-t*q.sp*.4,W+90)-45,y=wmod(hsh(i,l*2+6)*(H+60)+t*q.sp,H+60)-30;
+      const x=wmod(hsh(i,l*2+5)*(W+90)+Math.sin(t*.8*SP+i*1.7)*q.sw-t*q.sp*SP*.4,W+90)-45,y=wmod(hsh(i,l*2+6)*(H+60)+t*q.sp*SP,H+60)-30;
       cx.moveTo(x+q.r,y);cx.arc(x,y,q.r,0,6.2832);
     }
     cx.fill();
@@ -155,6 +155,11 @@ function nightPass(){
     cx.fillStyle=g;cx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2);
   }
   cx.globalCompositeOperation='source-over';
+}
+// 폭설·폭우: 땅 타일을 회색으로 눌러 평평하게 만든다(엔티티는 아직 안 그려졌으니 영향 없음. GL 은 tint 로 검게)
+function silhouetteGround(){
+  const k=WFX.sil;if(k<.01)return;
+  cx.save();cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=.9*k;cx.fillStyle='rgb(118,120,124)';cx.fillRect(0,0,W,H);cx.restore();
 }
 function drawWeatherOverlay(){
   if(!G||!G.weather)return;
@@ -259,7 +264,7 @@ function drawVisualFx(){
   const t=wmod(G.time,240),gr=fxvGrade(t),nt=WFX.night;
   const wet=Math.max(WFX.rain,WFX.fog,WFX.snow*.8);
   // 1) 색조: 곱하기로 전체 색감을 시간대에 맞춘다 (밤에는 자체 파랑이 있으므로 약하게)
-  const k=gr.k*(1-wet*.5)*(1-nt*.6);
+  const k=gr.k*(1-wet*.5)*(1-nt*.6)*(1-WFX.sil*.9);
   if(k>.01){
     const m=(c)=>Math.round(255+(c-255)*Math.min(.55,k*1.8));
     cx.globalCompositeOperation='multiply';cx.fillStyle=`rgb(${m(gr.r)},${m(gr.g)},${m(gr.b)})`;cx.fillRect(0,0,W,H);

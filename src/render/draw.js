@@ -279,6 +279,7 @@ function render(){
   for(const f of G.flags)list.push({d:VD(f.x+.5,f.y+.5)+.2,f});
   list.sort((a,b)=>a.d-b.d);
   if(GL.sceneOn){try{vxDraw('air');VFX.airDone=true;}catch(e){console.error('VFX 장면 오류',e);}}
+  silhouetteGround();
   sceneMidEnd();
   const glOn=glBegin();if(!glOn)sceneFlush();
   try{

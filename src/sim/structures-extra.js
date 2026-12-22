@@ -262,7 +262,7 @@ aiPart('padmech',{name:'헬리패드·정비원',desc:'헬리패드가 파괴되
   const mv=u.state==='move'||u.state==='flee',fq=Math.round((u.face||0)/(Math.PI/4))&7;
   const qa=mv||u.rep?Math.round(u.anim*8)%8:0;   // 걷기·수리 동작을 8프레임으로 양자화
   const inTr=sameTeamTrench(u),by=inTr?-3*zb:0;
-  const key=['mech',fq,qa,mv?1:0,u.rep?1:0,u.flash>0?1:0,inTr?1:0,zb,VROT].join('|');
+  const key=['mech',u.team,fq,qa,mv?1:0,u.rep?1:0,u.flash>0?1:0,inTr?1:0,zb,VROT].join('|');
   const fk=Object.assign({},u,{x:10,y:10,anim:qa/8,face:fq*Math.PI/4,state:mv?'move':'idle',rep:u.rep?1:null,sel:false,hp:1,max:1,flash:u.flash>0?1:0});
   const c=glBake(key,zb,72*zb,76*zb,ox,oy,10,10,()=>{const [bx,byy]=toS(10,10);unitBody(fk,bx,byy+by,zb,fk.flash>0?'#fff':TEAM_COL[u.team],false);});
   glPlace(c,sx,sy,ox,oy,z,zb);

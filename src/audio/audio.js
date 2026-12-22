@@ -201,7 +201,7 @@ function ambUpdate(dt){
   const live=!!(G&&(G.phase==='play'||G.phase==='over')&&SFX.on&&c.state==='running'&&!(typeof LOAD!=='undefined'&&LOAD.on));
   const w=live?WFX:{rain:0,snow:0,fog:0,storm:0,bliz:0,flash:0};
   const tg={
-    rain:Math.min(.5,w.rain*(.1+.2*w.storm)),
+    rain:Math.min(.2,w.rain*(.045+.08*w.storm)),
     wind:w.snow*.05+w.bliz*.2+w.storm*.12+w.fog*.02+w.rain*.02,
     low:w.fog*.035+w.storm*.07+w.bliz*.03
   };

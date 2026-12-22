@@ -47,5 +47,7 @@
   "src/ai/traits.js",
   "src/sim/vehicles-sea.js",
   "src/sim/comms.js",
+  "src/sim/lights.js",
+  "src/render/lights-fx.js",
   "src/ai/pursuit.js"
 ]

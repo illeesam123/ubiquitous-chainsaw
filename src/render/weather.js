@@ -159,7 +159,26 @@ function nightPass(){
 // 폭설·폭우: 땅 타일을 회색으로 눌러 평평하게 만든다(엔티티는 아직 안 그려졌으니 영향 없음. GL 은 tint 로 검게)
 function silhouetteGround(){
   const k=WFX.sil;if(k<.01)return;
-  cx.save();cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=.9*k;cx.fillStyle='rgb(118,120,124)';cx.fillRect(0,0,W,H);cx.restore();
+  // 회색 막을 별도 버퍼에 만들고, 밝은 타일(lightGrid)은 밝기만큼 뚫어서(destination-out) 땅도 조명 근처에선 덜 가려지게 한다.
+  const s=.5,bw=Math.max(1,Math.ceil(W*s)),bh=Math.max(1,Math.ceil(H*s));
+  if(!silhouetteGround.cv||silhouetteGround.cv.width!==bw||silhouetteGround.cv.height!==bh){silhouetteGround.cv=document.createElement('canvas');silhouetteGround.cv.width=bw;silhouetteGround.cv.height=bh;silhouetteGround.b=silhouetteGround.cv.getContext('2d');}
+  const b=silhouetteGround.b;b.setTransform(s,0,0,s,0,0);b.globalCompositeOperation='source-over';b.clearRect(0,0,W,H);b.fillStyle='rgb(118,120,124)';b.fillRect(0,0,W,H);
+  if(typeof lightGrid==='function'&&G&&G.obSet){
+    const g=lightGrid(),cells=LIGHT.cells,w=G.w;
+    if(cells&&cells.length){
+      const Q=8,bk=Array.from({length:Q+1},()=>[]),m=70*cam.z;
+      for(let n=0;n<cells.length;n++){const i=cells[n],tx=i%w,ty=(i/w)|0,p=toS(tx+.5,ty+.5);if(p[0]<-m||p[0]>W+m||p[1]<-m||p[1]>H+m)continue;bk[Math.max(1,Math.round(Math.min(1,g[i]*1.3)*Q))].push(tx,ty);}
+      b.globalCompositeOperation='destination-out';
+      for(let q=1;q<=Q;q++){
+        const arr=bk[q];if(!arr.length)continue;
+        b.fillStyle=`rgba(0,0,0,${q/Q*.85})`;b.beginPath();
+        for(let n=0;n<arr.length;n+=2){const x=arr[n],y=arr[n+1],a=toS(x,y),c1=toS(x+1,y),c2=toS(x+1,y+1),d=toS(x,y+1);b.moveTo(a[0],a[1]);b.lineTo(c1[0],c1[1]);b.lineTo(c2[0],c2[1]);b.lineTo(d[0],d[1]);b.closePath();}
+        b.fill();
+      }
+    }
+  }
+  b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-over';
+  cx.save();cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=.9*k;cx.imageSmoothingEnabled=true;cx.drawImage(silhouetteGround.cv,0,0,W,H);cx.restore();
 }
 function drawWeatherOverlay(){
   if(!G||!G.weather)return;

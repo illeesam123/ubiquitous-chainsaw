@@ -142,3 +142,23 @@ function enemyVis(e){
   const a=enemyVis(v);if(a>=.99)return _dv(v);
   const g=cx.globalAlpha;cx.globalAlpha=g*a;try{return _dv(v);}finally{cx.globalAlpha=g;}
 };}
+
+// ---- 폭설·폭우 실루엣: 조명 근처 대상은 덜 가려진다 / 보급 헬기도 같은 실루엣 규칙을 따른다 ----
+// SILM: 현재 그리는 대상에 곱하는 실루엣 배율(1=그대로). 밝은 타일 위의 대상은 최대 85%까지 원래 색으로 돌아온다.
+var SILM=1;
+function silLitMul(x,y){if(WFX.sil<.01||!G||!G.obSet)return 1;return 1-.85*Math.min(1,lightAt(x,y)*1.3);}
+for(const [nm,pos] of [['drawUnit',u=>[u.x,u.y]],['drawVehicle',v=>[v.x,v.y]],['drawOb',o=>[o.x+(o.size||1)/2,o.y+(o.size||1)/2]]]){
+  const f=globalThis[nm]||eval(nm);
+  const w=function(e){
+    if(WFX.sil<.01)return f.apply(this,arguments);
+    const p=pos(e);SILM=silLitMul(p[0],p[1]);
+    try{return f.apply(this,arguments);}finally{SILM=1;}
+  };
+  eval(nm+'=w');
+}
+{const _dh=drawHeliPose;drawHeliPose=function(ps,col){
+  const k=WFX.sil;if(k<.01)return _dh(ps,col);
+  const m=1-k*silLitMul(ps.x,ps.y),g=cx.filter;
+  cx.filter=`brightness(${m.toFixed(2)})`;
+  try{return _dh(ps,col);}finally{cx.filter=g||'none';}
+};}

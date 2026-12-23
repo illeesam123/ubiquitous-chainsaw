@@ -30,45 +30,36 @@ function rrCircles(selOnly){
   }
   return C;
 }
-// 원들의 합집합 윤곽: 각 원 둘레를 촘촘히 찍고 다른 원 안에 든 점은 버린다 → 남은 연속 구간이 바깥 윤곽.
-// 구간 끝은 이분법으로 이웃 원과의 교점까지 정확히 늘려서, 이어 그린 선 사이에 틈이 생기지 않게 한다.
+// 사거리는 타일 단위로 올림한다: 실제 사거리를 올림한 정수 반경 안에 중심이 드는 타일을 모두 '사거리 안'으로 보고,
+// 그 타일들의 합집합 바깥 테두리(타일 모서리)를 선으로 잇는다. 겹치는 원은 자연히 하나의 도형이 된다.
+let RR_MASK=null;
 function rrBuild(C){
-  const N=RRING.N,segs=[];
-  const inside=(i,px,py)=>{
-    const a=C[i];
-    for(let j=0;j<C.length;j++){
-      if(j===i)continue;const b=C[j],dx=px-b.x,dy=py-b.y,rr=b.r-.0005;
-      if(dx*dx+dy*dy<rr*rr)return true;
-      if(b.r===a.r&&b.x===a.x&&b.y===a.y&&j<i)return true;
-    }
-    return false;
-  };
-  for(let i=0;i<C.length;i++){
-    const a=C[i],P=k=>{const th=k/N*6.2832;return [a.x+Math.cos(th)*a.r,a.y+Math.sin(th)*a.r];};
-    const ins=[];for(let k=0;k<N;k++){const q=P(k);ins.push(inside(i,q[0],q[1]));}
-    if(ins.every(v=>v))continue;
-    if(ins.every(v=>!v)){const c=[];for(let k=0;k<=N;k++)c.push(P(k%N));segs.push(c);continue;}
-    const edge=(k0,k1)=>{   // k0 는 바깥, k1 은 안쪽(또는 반대) 샘플 → 경계 각을 이분법으로
-      let lo=k0/N*6.2832,hi=k1/N*6.2832,out0=!ins[k0%N];
-      if(k1-k0>N/2)hi-=6.2832;else if(k0-k1>N/2)hi+=6.2832;
-      for(let it=0;it<9;it++){const m=(lo+hi)/2,px=a.x+Math.cos(m)*a.r,py=a.y+Math.sin(m)*a.r;if(inside(i,px,py)===!out0)lo=m;else hi=m;}
-      const m=out0?lo:hi;return [a.x+Math.cos(m)*a.r,a.y+Math.sin(m)*a.r];
-    };
-    const s0=ins.findIndex(v=>v);   // 안쪽 샘플 하나에서 시작해 한 바퀴
-    let run=null;
-    for(let t=1;t<=N;t++){
-      const k=(s0+t)%N,kp=(s0+t-1)%N;
-      if(!ins[k]){
-        if(!run){run=[];segs.push(run);run.push(edge(k,kp));}   // 안→바깥 전환점
-        run.push(P(k));
-      }else if(run){run.push(edge(kp,k));run=null;}   // 바깥→안 전환점
+  const w=G.w,h=G.h;
+  if(!RR_MASK||RR_MASK.length!==w*h)RR_MASK=new Uint8Array(w*h);
+  const M=RR_MASK,list=[];
+  for(const c of C){
+    const R=Math.ceil(c.r-1e-6),R2=R*R,x0=Math.max(0,Math.floor(c.x-R)),x1=Math.min(w-1,Math.ceil(c.x+R)),y0=Math.max(0,Math.floor(c.y-R)),y1=Math.min(h-1,Math.ceil(c.y+R));
+    for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+      const dx=tx+.5-c.x,dy=ty+.5-c.y;if(dx*dx+dy*dy>R2)continue;
+      const i=ty*w+tx;if(!M[i]){M[i]=1;list.push(i);}
     }
   }
+  const segs=[],on=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&M[y*w+x]===1;
+  for(const i of list){
+    const tx=i%w,ty=(i/w)|0;
+    if(!on(tx,ty-1))segs.push([[tx,ty],[tx+1,ty]]);
+    if(!on(tx,ty+1))segs.push([[tx,ty+1],[tx+1,ty+1]]);
+    if(!on(tx-1,ty))segs.push([[tx,ty],[tx,ty+1]]);
+    if(!on(tx+1,ty))segs.push([[tx+1,ty],[tx+1,ty+1]]);
+  }
+  for(const i of list)M[i]=0;
   return segs;
 }
 function rrUpdate(){
-  const now=G.time||0;if(now-RRING.at<.15&&RRING.mode===RRING.lastMode)return;
-  RRING.at=now;RRING.lastMode=RRING.mode;
+  // 일시정지 중에도(G.time 이 멈춤) 선택·모드 변화가 곧바로 반영되도록 실제 시계를 쓴다.
+  const now=performance.now(),sel=G.units.reduce((n,u)=>n+(u.sel?1:0),0)+(G.selOb?1:0);
+  if(now-RRING.at<150&&RRING.mode===RRING.lastMode&&sel===RRING.lastSel)return;
+  RRING.at=now;RRING.lastMode=RRING.mode;RRING.lastSel=sel;
   RRING.segs=rrBuild(rrCircles(RRING.mode===2));
 }
 function drawRangeRing(){
